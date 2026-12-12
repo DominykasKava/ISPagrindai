@@ -32,6 +32,8 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         o.Events.OnRedirectToAccessDenied = ctx => { ctx.Response.StatusCode = StatusCodes.Status403Forbidden; return Task.CompletedTask; };
     });
 builder.Services.AddAuthorization();
+// Numerio atpažinimo rezultatas laikomas atmintyje, kol vairuotojas jį patvirtins (IvaziavimaiController)
+builder.Services.AddMemoryCache();
 
 var app = builder.Build();
 

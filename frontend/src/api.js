@@ -1,13 +1,14 @@
 // Vienas mažas API helper'is: fetch su cookie, JSON ir klaidos pranešimu.
 // Klaida turi .message (lietuviškas pranešimas), .status ir .errors (laukų klaidos).
-export async function api(path, { method = 'GET', body } = {}) {
+// form – FormData (multipart/form-data, pvz., nuotraukos įkėlimas); tada body nenaudojamas.
+export async function api(path, { method = 'GET', body, form } = {}) {
   let res;
   try {
     res = await fetch('/api' + path, {
       method,
       credentials: 'include',
       headers: body !== undefined ? { 'Content-Type': 'application/json' } : {},
-      body: body !== undefined ? JSON.stringify(body) : undefined
+      body: form !== undefined ? form : body !== undefined ? JSON.stringify(body) : undefined
     });
   } catch {
     throw klaida('Nepavyko susisiekti su serveriu.', 0);

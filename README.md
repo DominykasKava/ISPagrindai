@@ -5,7 +5,7 @@ KTU ISP komandinis projektas. Darbinė sistema sukurta pagal GUI prototipą (`Pa
 | Dalis | Technologija | Katalogas |
 |---|---|---|
 | Duomenų bazė | MySQL / MariaDB (XAMPP) | `database/` (`schema.sql`, `seed.sql`) |
-| Backend | ASP.NET Core Web API (.NET 8), EF Core + `Pomelo.EntityFrameworkCore.MySql`, `BCrypt.Net-Next` | `backend/Parktronikai.Api/` |
+| Backend | ASP.NET Core Web API (.NET 8), EF Core + `Pomelo.EntityFrameworkCore.MySql`, `BCrypt.Net-Next`, `Tesseract` (numerių OCR) | `backend/Parktronikai.Api/` |
 | Frontend | React + Vite, `react-router-dom` (be UI bibliotekų) | `frontend/` |
 | Prototipas (nekeičiamas, tik nuoroda) | statinis HTML | `Parktronikai/` |
 
@@ -17,6 +17,7 @@ KTU ISP komandinis projektas. Darbinė sistema sukurta pagal GUI prototipą (`Pa
 - **XAMPP** (MySQL/MariaDB + phpMyAdmin).
 - **.NET 8 SDK** (`dotnet --version` turi rodyti 8.x arba naujesnę SDK su .NET 8 runtime).
 - **Node.js 20.19+ arba 22.12+** (to reikalauja Vite 8) ir npm.
+- Numerių atpažinimui (`Tesseract` NuGet paketas) – **Windows x64/x86** ir **Microsoft Visual C++ 2015–2022 Redistributable** (dažniausiai jau įdiegtas). Kalbos modelis `backend/Parktronikai.Api/tessdata/eng.traineddata` yra repozitorijoje, internetas nereikalingas.
 
 ### 1. Duomenų bazė (phpMyAdmin)
 1. XAMPP Control Panel paleiskite **MySQL** (ir Apache, jei naudojate phpMyAdmin).
@@ -83,7 +84,7 @@ Neatliktų funkcijų langai yra statiniai (išdėstymas kaip prototipe) ir rodo 
 | 2.2.6 Šalinti paskyrą | `Pask_sal` | Realizuota | Bendra dalis |
 | 2.2.7 Pasirinkti parkavimo zoną (iš sąrašo) | `Vair_pagr`, `Zon_info`, `Auto_pas` | Realizuota | Bendra dalis |
 | 2.2.7 Zonų žemėlapis vairuotojo lange | `Vair_pagr` (žemėlapio kortelė) | Neatlikta | Julius |
-| 2.2.8 Atpažinti automobilio numerius ir duoti leidimą | `Ivaz_tikr` | Neatlikta | Domas |
+| 2.2.8 Atpažinti automobilio numerius ir duoti leidimą | `Ivaz_tikr` | Realizuota | Domas |
 | 2.2.9 Aktyvuoti laikmatį | `Zon_info`, `Laikm` | Realizuota | Bendra dalis |
 | 2.2.10 Užbaigti aktyvų parkavimą (sumos skaičiavimas, `Mokejimas` įrašas) | `Laikm`, `Mok` (tik suvestinė) | Realizuota | Bendra dalis |
 | 2.2.11 Apmokėti sumą (PaySera) | `Mok`, `PaySera_sas` | Neatlikta | Kasparas |
@@ -129,12 +130,14 @@ backend/Parktronikai.Api/
   Models/Konstantos.cs        Roles, Busenos, MokejimoBudai, Pagalba (NaudotojoId, Dabar, Siandien, TinkamasElPastas)
   Controllers/                AuthController, PaskyraController, ZonosController, ParkavimasController,
                               AikstelesController, UzklausosController, NaudotojaiController,
-                              SablonaiController, AtaskaitosController
+                              SablonaiController, AtaskaitosController, IvaziavimaiController
+  tessdata/eng.traineddata    Tesseract OCR modelis (tessdata_fast) – numerių atpažinimui
+  uploads/ivaziavimai/        įkeltos įvažiavimų nuotraukos (sukuriama automatiškai, ne git'e)
 frontend/
   vite.config.js              prievadas 5173, /api → http://localhost:5000
   src/main.jsx                BrowserRouter + App + styles.css
   src/App.jsx                 ROUTES lentelė (visi 41 langai) ir /auth/me užkrovimas
-  src/api.js                  api(path, {method, body}) – vienintelis būdas kreiptis į backend'ą
+  src/api.js                  api(path, {method, body, form}) – vienintelis būdas kreiptis į backend'ą (form – FormData failams)
   src/auth.js                 AuthContext, useAuth()
   src/utils.js                ROLE, ROLES, BUSENOS, DIENOS, formatavimo funkcijos (money, laikas, laikasDB, ...)
   src/styles.css              prototipo assets/styles.css kopija (baitas į baitą, NEKEISTI)
@@ -228,5 +231,11 @@ Sprendimai, kurių ataskaita ar DB schema tiesiogiai neapibrėžia:
 15. **Savaitės dienų** pavadinimai rodomi su lietuviškomis raidėmis pagal `id` (DB `name` stulpelyje jos be diakritikų).
 16. Prototipe yra **41** HTML langas (ne 42) – realizuoti visi 41 maršrutai.
 17. Minimalus slaptažodžio ilgis – 6 simboliai. El. pašto formatas tikrinamas paprastu šablonu, el. paštas turi būti unikalus.
-18. `Ivaz_tikr` lango aikštelių pasirinkimas statinis (funkciją realizuos Domas).
+18. **Įvažiavimo tikrinimas** (`Ivaz_tikr`, 2.2.8) vykdomas dviem žingsniais, kaip sekos diagramoje: `POST /api/ivaziavimai/atpazinti` (nuotrauka) grąžina atpažintą numerį patvirtinti, `POST /api/ivaziavimai` (patvirtintas / pataisytas numeris) priima sprendimą ir sukuria `Ivaziavimo_irasas`. Įrašas kuriamas tik patvirtinus numerį; atpažinimo rezultatas iki patvirtinimo laikomas serverio atmintyje 30 min. (vienas patvirtinimas vienai nuotraukai).
+    - Funkciją gali naudoti **visos rolės**: aktorius ataskaitoje – vairuotojas, o aikštelės savininkas ir administratorius paveldi vairuotojo galimybes (apibendrinimo ryšys PA diagramoje). Pasirinkti galima tik administratoriaus patvirtintas aikšteles.
+    - **Leidimas** = numeris yra aikštelės `Uzklausos_automobilis` su `Busena` = Patvirtinta ir `Galioja_iki` ≥ šiandien (arba NULL). Darbo laikas ir laisvų vietų skaičius ataskaitoje netikrinami, todėl į sprendimą neįtraukti, o `Laisvu_vietu_skaicius` nekeičiamas (įvažiavimas fiksuoja tik bandymą).
+    - Numeriai lyginami be tarpų ir brūkšnelių, didžiosiomis raidėmis; `Atpazintas_numeris` saugomas patvirtintas numeris formatu `ABC 123`. Jei vairuotojas numerį pataisė rankiniu būdu, `Atpazinimo_patikimumas` = NULL (OCR patikimumas jam netaikomas). `fk_Transporto_priemoneid` – pagal `Transporto_priemone.Valstybinis_numeris` (nėra – NULL).
+    - **OCR** – lokali `Tesseract` biblioteka (`tessdata_fast` anglų modelis, tik A–Z ir 0–9): keli bandymai (skirtingi segmentavimo režimai; neradus patikimo numerio – nuotrauka pasukama ±8° ir ±15°, naudojami dvispalviai Otsu ir Sauvola vaizdai), greta esantys žodžiai sujungiami (Tesseract numerį dažnai suskaido į „EBO“ ir „666“), panašūs simboliai taisomi (0↔O, 1↔I, 8↔B…, daugiausia 2 simboliai). Laimi LT formato numeris (3 raidės + 3 skaitmenys), kurį rado daugiausia bandymų; kai tą patį numerį randa du bandymai, kiti nebevykdomi. Nepatikimi kandidatai (fono triukšmas) atmetami: LT numeris be taisymų – nuo 30 %, su taisymais – nuo 50 %, kito formato – nuo 60 %. Patikimumas – didžiausias to numerio Tesseract patikimumas (0–1). Numerio neradus vairuotojas jį įveda ranka. Tikslumas vidutinis: geriausiai veikia, kai numeris užima didesnę kadro dalį ir pasuktas ne daugiau nei ~20°; vardiniai numeriai (pvz., „JUSTO“) automatiškai neatpažįstami.
+    - Formatas tikrinamas pagal failo turinį (JPG / PNG), daugiausia 10 MB. Nuotrauka išsaugoma `uploads/ivaziavimai/<data>_<laikas>.jpg|png` (tos pačios sekundės failams pridedama `_2`, `_3`). Nuotraukos per API neteikiamos (`UseStaticFiles` nėra) – jos saugomos tik įrašo istorijai; lange rodoma vietinė peržiūra.
+    - Mygtukas „Naudoti pavyzdinę nuotrauką“ (kaip prototipe) sugeneruoja automobilio paveikslėlį su numeriu `LKA 123` ir jį tikrina tuo pačiu keliu.
 19. Visi laikai serveryje saugomi kaip vietinis serverio laikas be laiko zonos; laikmatis frontend'e koreguojamas pagal serverio laiką (`Serverio_laikas`).

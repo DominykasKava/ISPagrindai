@@ -265,8 +265,8 @@ Modeliai jau yra: backend/Parktronikai.Api/Models/*.cs, DbSet'ai – Data/AppDbC
 TAISYKLĖS (privaloma):
 - DB schemos NEKEISK (jokių migracijų, naujų lentelių/stulpelių; database/*.sql nekeičiami).
 - Nekeisk aikštelių registravimo užklausų tvirtinimo ir kitų esamų endpoint'ų elgesio.
-- Patvirtinti automobiliai (Uzklausos_automobilis.Busena = 2, Galioja_iki >= šiandien) yra tai, ką naudos Domo įvažiavimo
-  tikrinimas – nekeisk šios reikšmės prasmės.
+- Patvirtinti automobiliai (Uzklausos_automobilis.Busena = 2, Galioja_iki >= šiandien) yra tai, ką naudoja įvažiavimo
+  tikrinimas (IvaziavimaiController) – nekeisk šios reikšmės prasmės.
 - Nekeisk kitų narių funkcijų (Julius – zonos, Kasparas – mokėjimai, Gustas – pranešimų siuntimas/šablonai, Domas – įvažiavimas).
 - Išvaizda kaip prototipe (Parktronikai/Privačios_parkavimo_vietos/Auto_nr_ived.html, Parktronikai/Administravimas/Uzkl_patv.html):
   frontend/src/styles.css NEKEISK, tekstai lietuviškai.
@@ -281,68 +281,5 @@ KĄ GRĄŽINTI IR KAIP PATIKRINTI:
   savininko Aiks_info lentelėje automobiliai patvirtinti, DB sukurtas pranešimas savininkui; antrą kartą spręsti neleidžiama;
   kitas savininkas (tomas.savininkas@parkavimas.lt) negali siųsti užklausos svetimai aikštelei.
 - README.md lentelėje „Funkcijų būsena“ pakeisk savo eilučių būseną, „Prielaidos“ papildyk savo sprendimais.
-- Pabaigoje trumpai surašyk pakeistus failus ir naujus endpoint'us.
-```
-
----
-
-## 5. Domas – automobilio numerio atpažinimas iš nuotraukos ir leidimas įvažiuoti
-
-```text
-Tu dirbi su komandiniu KTU ISP projektu „Parkavimo vietų informacinė sistema“ (komanda „Parktronikai“).
-Repozitorijos šaknyje: database/ (schema.sql, seed.sql), backend/Parktronikai.Api/ (ASP.NET Core 8 Web API,
-EF Core + Pomelo MySQL, BCrypt), frontend/ (React + Vite + react-router-dom, be UI bibliotekų),
-Parktronikai/ (statinis HTML prototipas – išvaizdos šaltinis). Pirmiausia perskaityk README.md
-(skyriai „Architektūra ir kaip tęsti“, „Prielaidos“) – ten aprašytos konvencijos.
-
-KAS JAU VEIKIA (nekeisk to elgesio):
-- frontend/src/pages/Klientu_dalis/Ivaz_tikr.jsx – STATINIS langas su <Realizuos kas="Domas" />: aikštelės pasirinkimas
-  (dvi įrašytos <option>, nesusietos su DB), nuotraukos įkėlimo zona, rezultatų kortelė. Viršutinėje navigacijoje
-  „Įvažiavimo tikrinimas“ matomas visoms rolėms (components/Layout.jsx, NAV, roles: VISI); maršrutas – be rolių apribojimo.
-- AikstelesController.cs GET /api/aiksteles/{id} jau grąžina Ivaziavimai (10 naujausių Ivaziavimo_irasas), o
-  Privacios_parkavimo_vietos/Aiks_info.jsx juos rodo lentelėje – tavo sukurti įrašai ten atsiras automatiškai.
-  GET /api/aiksteles grąžina TIK prisijungusio savininko/administratoriaus aikšteles (vairuotojui – 403).
-- Leidžiami automobiliai saugomi Uzklausos_automobilis (Busena = 2 Patvirtinta) per Automobilio_registravimo_uzklausa
-  (Galioja_iki, fk aikštelė). Šių įrašų kūrimą/tvirtinimą realizuoja Dominykas; seed.sql jau turi tokių duomenų testavimui.
-- Program.cs NĖRA UseStaticFiles – įkeltų nuotraukų rodymui reikės to pasirūpinti (arba grąžinti per endpoint'ą).
-
-TAVO UŽDUOTIS (ataskaitos 2.2.8 „Atpažinti automobilio numerius ir duoti leidimą“):
-1. Backend – naujas IvaziavimaiController.cs ([Route("api/ivaziavimai")]; rolės – kaip nurodyta ataskaitoje):
-   - aikštelių sąrašas Ivaz_tikr pasirinkimui (atskiras endpoint'as, nes /api/aiksteles grąžina tik savas);
-   - POST (multipart/form-data: aikštelės id + nuotrauka): išsaugo nuotrauką (seed.sql naudoja kelius „uploads/ivaziavimai/<data>_<laikas>.jpg“ –
-     laikykis to paties formato, kelią įrašyk į Nuotraukos_path; uploads/ įtrauk į .gitignore), atpažįsta numerį, nustato Atpazinimo_patikimumas, suranda Transporto_priemone
-     pagal Valstybinis_numeris (gali nebūti -> NULL), patikrina leidimą (yra Uzklausos_automobilis su Busena = 2 tai aikštelei ir
-     Galioja_iki >= šiandien ar NULL; aikštelė darbo laiku ir yra laisvų vietų – kaip ataskaitoje), sukuria Ivaziavimo_irasas
-     (Laikas = Pagalba.Dabar(), Ar_leista_ivaziuoti) ir, jei leista, sumažina Privati_aikstele.Laisvu_vietu_skaicius (jei taip
-     numatyta ataskaitoje); grąžina rezultatą (numeris, patikimumas, leista/neleista ir priežastis).
-   - Numerio atpažinimas: projekte papildomų bibliotekų nenaudojame. Prieš pasirenkant OCR sprendimą (biblioteka, išorinis API
-     ar paprasta imitacija) – paklausk manęs. Jokių API raktų nekomituok (naudok aplinkos kintamąjį / user-secrets).
-2. Frontend – Ivaz_tikr.jsx: aikštelių sąrašas iš API, nuotraukos įkėlimas (fetch su FormData – esamas src/api.js siunčia tik JSON,
-   todėl multipart'ui parašyk atskirą nedidelę funkciją arba praplėsk api.js nesulaužydamas esamų kvietimų), rezultatų atvaizdavimas
-   kaip prototipe (leista/neleista, atpažintas numeris, patikimumas); pašalink <Realizuos kas="Domas" />.
-
-DB LENTELĖS (stulpelių pavadinimai – tiksliai tokie):
-- Ivaziavimo_irasas(Laikas timestamp, Nuotraukos_path, Atpazintas_numeris, Atpazinimo_patikimumas double, Ar_leista_ivaziuoti NOT NULL,
-  id_Ivaziavimo_irasas, fk_Privati_aiksteleid_Privati_aikstele (CASCADE), fk_Transporto_priemoneid_Transporto_priemone (nullable, SET NULL))
-- Privati_aikstele(Pavadinimas, Adresas, Vietu_skaicius, Laisvu_vietu_skaicius, Darbo_pradzios_laikas, Darbo_pabaigos_laikas, ...)
-- Automobilio_registravimo_uzklausa(Galioja_iki, fk_Privati_aiksteleid_Privati_aikstele, ...), Uzklausos_automobilis(Valstybinis_numeris,
-  Busena, fk_Transporto_priemoneid_Transporto_priemone, fk_Automobilio_registravimo_uzklausa), Transporto_priemone(Valstybinis_numeris, ...)
-Modeliai jau yra: backend/Parktronikai.Api/Models/*.cs, DbSet'ai – Data/AppDbContext.cs.
-
-TAISYKLĖS (privaloma):
-- DB schemos NEKEISK (jokių migracijų, naujų lentelių/stulpelių; database/*.sql nekeičiami).
-- Nekeisk esamų endpoint'ų elgesio (ypač AikstelesController – jo PUT jau perskaičiuoja Laisvu_vietu_skaicius pagal užimtas vietas).
-- Nekeisk kitų narių funkcijų (Julius – zonos, Kasparas – mokėjimai, Gustas – pranešimai, Dominykas – automobilių užklausos);
-  patvirtintų automobilių duomenis tik skaityk.
-- Išvaizda kaip prototipe (Parktronikai/Klientų_dalis/Ivaz_tikr.html): frontend/src/styles.css NEKEISK, tekstai lietuviškai.
-- Konvencijos: savybių/JSON laukų pavadinimai = DB stulpeliai; klaidos {message} arba {message, errors:{Laukas: tekstas}}.
-- Be repository/service sluoksnių, be testų, trumpi lietuviški komentarai.
-
-KĄ GRĄŽINTI IR KAIP PATIKRINTI:
-- `dotnet build` ir `npm run build` – be klaidų.
-- Rankiniu būdu: pasirinkti seed aikštelę, įkelti nuotrauką su patvirtintu numeriu -> „Leista įvažiuoti“, DB naujas Ivaziavimo_irasas
-  su Ar_leista_ivaziuoti = 1 ir susietu fk_Transporto_priemoneid; nuotrauka su nepatvirtintu numeriu -> „Neleista“, įrašas su 0;
-  netinkamas failas / be nuotraukos -> lietuviška klaida; savininkas Aiks_info lange mato naujus įvažiavimus.
-- README.md lentelėje „Funkcijų būsena“ pakeisk savo eilutės būseną, „Prielaidos“ papildyk savo sprendimais.
 - Pabaigoje trumpai surašyk pakeistus failus ir naujus endpoint'us.
 ```
