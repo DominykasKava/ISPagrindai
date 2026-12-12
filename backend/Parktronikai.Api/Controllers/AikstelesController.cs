@@ -3,12 +3,15 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Parktronikai.Api.Data;
 using Parktronikai.Api.Models;
+using System.Text.RegularExpressions;
 
 namespace Parktronikai.Api.Controllers;
 
 public record AikstelesDuomenys(
     string? Pavadinimas, string? Adresas, double? Ivaziavimo_tasko_platuma, double? Ivaziavimo_tasko_Ilguma,
     int? Vietu_skaicius, TimeOnly? Darbo_pradzios_laikas, TimeOnly? Darbo_pabaigos_laikas);
+
+public record AutomobiliuUzklausosDuomenys(List<string>? Numeriai, DateOnly? Galioja_iki);
 
 // Privačios parkavimo vietos (aikštelės savininkas; administratorius paveldi savininko galimybes).
 // Visi veiksmai – tik su prisijungusio naudotojo aikštelėmis.
@@ -120,6 +123,118 @@ public class AikstelesController : ControllerBase
         return Ok(new { message = "Aikštelė pašalinta." });
     }
 
+        // Automobilių registravimo užklausos forma: laisvų vietų patikra (pilna / nepilna)
+    [HttpGet("{id:int}/automobiliu-uzklausa")]
+    public async Task<IActionResult> AutoUzklausaInfo(int id)
+    {
+        var a = await Mano(id);
+        if (a == null) return NotFound(new { message = "Aikštelė nerasta." });
+
+        var laisvos = a.Laisvu_vietu_skaicius ?? a.Vietu_skaicius;
+        var laukia = await LaukianciuAutomobiliu(id);
+        var galima = Math.Max(0, laisvos - laukia);
+        return Ok(new
+        {
+            a.id_Privati_aikstele,
+            a.Pavadinimas,
+            Laisvu_vietu_skaicius = laisvos,
+            Laukianciu_skaicius = laukia,
+            Galima_prideti = galima,
+            Aikstele_patvirtinta = await AikstelePatvirtinta(id),
+            Pilna = galima <= 0
+        });
+    }
+
+    // Siųsti automobilių registravimo užklausą administratoriui
+    [HttpPost("{id:int}/automobiliu-uzklausa")]
+    public async Task<IActionResult> AutoUzklausaPost(int id, AutomobiliuUzklausosDuomenys d)
+    {
+        var a = await Mano(id);
+        if (a == null) return NotFound(new { message = "Aikštelė nerasta." });
+
+        if (!await AikstelePatvirtinta(id))
+            return BadRequest(new { message = "Aikštelė dar nepatvirtinta administratoriaus – automobilių registruoti negalima." });
+
+        var laisvos = a.Laisvu_vietu_skaicius ?? a.Vietu_skaicius;
+        var laukia = await LaukianciuAutomobiliu(id);
+        var galima = laisvos - laukia;
+        if (galima <= 0)
+            return BadRequest(new { message = "Aikštelė pilna – registruoti negalima." });
+
+        // Numerių sutvarkymas: be tarpų/brūkšnelių, didžiosios raidės, be dublikatų
+        var numeriai = (d.Numeriai ?? new())
+            .Select(n => Regex.Replace(n ?? "", @"[\s-]", "").ToUpperInvariant())
+            .Where(n => n.Length > 0).Distinct().ToList();
+
+        var errors = new Dictionary<string, string>();
+        if (numeriai.Count == 0) errors["Numeriai"] = "Įveskite bent vieną numerį.";
+        else
+        {
+            var blogi = numeriai.Where(n => !Regex.IsMatch(n, "^[A-Z0-9]{1,8}$")).ToList();
+            if (blogi.Count > 0) errors["Numeriai"] = "Neteisingas numerių formatas: " + string.Join(", ", blogi);
+        }
+        if (errors.Count > 0) return BadRequest(new { message = "Įvesti duomenys netinkami.", errors });
+
+        // Jau užregistruoti arba laukiantys patvirtinimo šioje aikštelėje
+        var jauYra = await (from ua in db.Uzklausos_automobilis
+                            join u in db.Automobilio_registravimo_uzklausa
+                                on ua.fk_Automobilio_registravimo_uzklausa equals u.id_Automobilio_registravimo_uzklausa
+                            where u.fk_Privati_aiksteleid_Privati_aikstele == id
+                                  && numeriai.Contains(ua.Valstybinis_numeris)
+                                  && (ua.Busena == Busenos.Laukiama || ua.Busena == Busenos.Patvirtinta)
+                            select ua.Valstybinis_numeris).Distinct().ToListAsync();
+
+        var nauji = numeriai.Except(jauYra).ToList();
+
+        if (nauji.Count == 0)
+            return Ok(new
+            {
+                message = "Visi numeriai jau užregistruoti – užklausa nesiunčiama.",
+                Issiusta = new List<string>(),
+                Negalima = jauYra
+            });
+
+        if (nauji.Count > galima)
+            return BadRequest(new { message = $"Nepakanka laisvų vietų: bandoma registruoti {nauji.Count}, galima dar {galima}." });
+
+        var uzklausa = new Automobilio_registravimo_uzklausa
+        {
+            Pateikimo_data = Pagalba.Siandien(),
+            Galioja_iki = d.Galioja_iki,
+            fk_Naudotojasid_Naudotojas = User.NaudotojoId(),
+            fk_Privati_aiksteleid_Privati_aikstele = id
+        };
+        db.Automobilio_registravimo_uzklausa.Add(uzklausa);
+        await db.SaveChangesAsync();
+
+        db.Uzklausos_automobilis.AddRange(nauji.Select(n => new Uzklausos_automobilis
+        {
+            Valstybinis_numeris = n,
+            Busena = Busenos.Laukiama,
+            fk_Automobilio_registravimo_uzklausa = uzklausa.id_Automobilio_registravimo_uzklausa
+        }));
+        await db.SaveChangesAsync();
+
+        return Ok(new { message = "Užklausa išsiųsta administratoriui.", Issiusta = nauji, Negalima = jauYra });
+    }
+
+    // Aikštelė patvirtinta, jei paskutinė jos registravimo užklausa patvirtinta
+    private async Task<bool> AikstelePatvirtinta(int aiksteleId)
+    {
+        var busena = await db.Aiksteles_registravimo_uzklausa
+            .Where(u => u.fk_Privati_aiksteleid_Privati_aikstele == aiksteleId)
+            .OrderByDescending(u => u.id_Aiksteles_registravimo_uzklausa)
+            .Select(u => (int?)u.Busena).FirstOrDefaultAsync();
+        return busena == Busenos.Patvirtinta;
+    }
+
+    private Task<int> LaukianciuAutomobiliu(int aiksteleId) =>
+        (from ua in db.Uzklausos_automobilis
+         join u in db.Automobilio_registravimo_uzklausa
+             on ua.fk_Automobilio_registravimo_uzklausa equals u.id_Automobilio_registravimo_uzklausa
+         where u.fk_Privati_aiksteleid_Privati_aikstele == aiksteleId && ua.Busena == Busenos.Laukiama
+         select ua).CountAsync();
+    
     private Task<Privati_aikstele?> Mano(int id)
     {
         var naudotojoId = User.NaudotojoId();
