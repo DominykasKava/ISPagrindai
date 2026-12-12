@@ -9,7 +9,7 @@ namespace Parktronikai.Api.Controllers;
 public record ParkavimoPasirinkimas(int? id_Parkavimo_zona, int? id_Transporto_priemone);
 
 // Zonos pasirinkimas ir aktyvus parkavimas (laikmatis, užbaigimas).
-// Patį apmokėjimą (PaySera / bankas) realizuos Kasparas.
+// Patį apmokėjimą (PaySera / bankas) vykdo MokejimaiController.
 [ApiController]
 [Route("api/parkavimas")]
 [Authorize]

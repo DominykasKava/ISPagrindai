@@ -1,0 +1,59 @@
+C:\Users\kaspv\OneDrive - Kaunas University of Technology\Darbalaukis\ISPagrindai-kasparas-sudetingesne-funkcija\backend\Parktronikai.Api\bin\Debug\net8.0\appsettings.Development.json
+C:\Users\kaspv\OneDrive - Kaunas University of Technology\Darbalaukis\ISPagrindai-kasparas-sudetingesne-funkcija\backend\Parktronikai.Api\bin\Debug\net8.0\appsettings.json
+C:\Users\kaspv\OneDrive - Kaunas University of Technology\Darbalaukis\ISPagrindai-kasparas-sudetingesne-funkcija\backend\Parktronikai.Api\bin\Debug\net8.0\Parktronikai.Api.staticwebassets.endpoints.json
+C:\Users\kaspv\OneDrive - Kaunas University of Technology\Darbalaukis\ISPagrindai-kasparas-sudetingesne-funkcija\backend\Parktronikai.Api\bin\Debug\net8.0\x86\leptonica-1.82.0.dll
+C:\Users\kaspv\OneDrive - Kaunas University of Technology\Darbalaukis\ISPagrindai-kasparas-sudetingesne-funkcija\backend\Parktronikai.Api\bin\Debug\net8.0\x86\tesseract50.dll
+C:\Users\kaspv\OneDrive - Kaunas University of Technology\Darbalaukis\ISPagrindai-kasparas-sudetingesne-funkcija\backend\Parktronikai.Api\bin\Debug\net8.0\x64\leptonica-1.82.0.dll
+C:\Users\kaspv\OneDrive - Kaunas University of Technology\Darbalaukis\ISPagrindai-kasparas-sudetingesne-funkcija\backend\Parktronikai.Api\bin\Debug\net8.0\x64\tesseract50.dll
+C:\Users\kaspv\OneDrive - Kaunas University of Technology\Darbalaukis\ISPagrindai-kasparas-sudetingesne-funkcija\backend\Parktronikai.Api\bin\Debug\net8.0\Parktronikai.Api.exe
+C:\Users\kaspv\OneDrive - Kaunas University of Technology\Darbalaukis\ISPagrindai-kasparas-sudetingesne-funkcija\backend\Parktronikai.Api\bin\Debug\net8.0\Parktronikai.Api.deps.json
+C:\Users\kaspv\OneDrive - Kaunas University of Technology\Darbalaukis\ISPagrindai-kasparas-sudetingesne-funkcija\backend\Parktronikai.Api\bin\Debug\net8.0\Parktronikai.Api.runtimeconfig.json
+C:\Users\kaspv\OneDrive - Kaunas University of Technology\Darbalaukis\ISPagrindai-kasparas-sudetingesne-funkcija\backend\Parktronikai.Api\bin\Debug\net8.0\Parktronikai.Api.dll
+C:\Users\kaspv\OneDrive - Kaunas University of Technology\Darbalaukis\ISPagrindai-kasparas-sudetingesne-funkcija\backend\Parktronikai.Api\bin\Debug\net8.0\Parktronikai.Api.pdb
+C:\Users\kaspv\OneDrive - Kaunas University of Technology\Darbalaukis\ISPagrindai-kasparas-sudetingesne-funkcija\backend\Parktronikai.Api\bin\Debug\net8.0\BCrypt.Net-Next.dll
+C:\Users\kaspv\OneDrive - Kaunas University of Technology\Darbalaukis\ISPagrindai-kasparas-sudetingesne-funkcija\backend\Parktronikai.Api\bin\Debug\net8.0\Microsoft.EntityFrameworkCore.dll
+C:\Users\kaspv\OneDrive - Kaunas University of Technology\Darbalaukis\ISPagrindai-kasparas-sudetingesne-funkcija\backend\Parktronikai.Api\bin\Debug\net8.0\Microsoft.EntityFrameworkCore.Abstractions.dll
+C:\Users\kaspv\OneDrive - Kaunas University of Technology\Darbalaukis\ISPagrindai-kasparas-sudetingesne-funkcija\backend\Parktronikai.Api\bin\Debug\net8.0\Microsoft.EntityFrameworkCore.Relational.dll
+C:\Users\kaspv\OneDrive - Kaunas University of Technology\Darbalaukis\ISPagrindai-kasparas-sudetingesne-funkcija\backend\Parktronikai.Api\bin\Debug\net8.0\Microsoft.Extensions.Caching.Memory.dll
+C:\Users\kaspv\OneDrive - Kaunas University of Technology\Darbalaukis\ISPagrindai-kasparas-sudetingesne-funkcija\backend\Parktronikai.Api\bin\Debug\net8.0\Microsoft.Extensions.DependencyInjection.dll
+C:\Users\kaspv\OneDrive - Kaunas University of Technology\Darbalaukis\ISPagrindai-kasparas-sudetingesne-funkcija\backend\Parktronikai.Api\bin\Debug\net8.0\Microsoft.Extensions.DependencyInjection.Abstractions.dll
+C:\Users\kaspv\OneDrive - Kaunas University of Technology\Darbalaukis\ISPagrindai-kasparas-sudetingesne-funkcija\backend\Parktronikai.Api\bin\Debug\net8.0\Microsoft.Extensions.Logging.dll
+C:\Users\kaspv\OneDrive - Kaunas University of Technology\Darbalaukis\ISPagrindai-kasparas-sudetingesne-funkcija\backend\Parktronikai.Api\bin\Debug\net8.0\Microsoft.Extensions.Logging.Abstractions.dll
+C:\Users\kaspv\OneDrive - Kaunas University of Technology\Darbalaukis\ISPagrindai-kasparas-sudetingesne-funkcija\backend\Parktronikai.Api\bin\Debug\net8.0\Microsoft.Extensions.Options.dll
+C:\Users\kaspv\OneDrive - Kaunas University of Technology\Darbalaukis\ISPagrindai-kasparas-sudetingesne-funkcija\backend\Parktronikai.Api\bin\Debug\net8.0\MySqlConnector.dll
+C:\Users\kaspv\OneDrive - Kaunas University of Technology\Darbalaukis\ISPagrindai-kasparas-sudetingesne-funkcija\backend\Parktronikai.Api\bin\Debug\net8.0\Pomelo.EntityFrameworkCore.MySql.dll
+C:\Users\kaspv\OneDrive - Kaunas University of Technology\Darbalaukis\ISPagrindai-kasparas-sudetingesne-funkcija\backend\Parktronikai.Api\bin\Debug\net8.0\Tesseract.dll
+C:\Users\kaspv\OneDrive - Kaunas University of Technology\Darbalaukis\ISPagrindai-kasparas-sudetingesne-funkcija\backend\Parktronikai.Api\obj\Debug\net8.0\Parktronikai.Api.csproj.AssemblyReference.cache
+C:\Users\kaspv\OneDrive - Kaunas University of Technology\Darbalaukis\ISPagrindai-kasparas-sudetingesne-funkcija\backend\Parktronikai.Api\obj\Debug\net8.0\rpswa.dswa.cache.json
+C:\Users\kaspv\OneDrive - Kaunas University of Technology\Darbalaukis\ISPagrindai-kasparas-sudetingesne-funkcija\backend\Parktronikai.Api\obj\Debug\net8.0\Parktronikai.Api.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\kaspv\OneDrive - Kaunas University of Technology\Darbalaukis\ISPagrindai-kasparas-sudetingesne-funkcija\backend\Parktronikai.Api\obj\Debug\net8.0\Parktronikai.Api.AssemblyInfoInputs.cache
+C:\Users\kaspv\OneDrive - Kaunas University of Technology\Darbalaukis\ISPagrindai-kasparas-sudetingesne-funkcija\backend\Parktronikai.Api\obj\Debug\net8.0\Parktronikai.Api.AssemblyInfo.cs
+C:\Users\kaspv\OneDrive - Kaunas University of Technology\Darbalaukis\ISPagrindai-kasparas-sudetingesne-funkcija\backend\Parktronikai.Api\obj\Debug\net8.0\Parktronikai.Api.csproj.CoreCompileInputs.cache
+C:\Users\kaspv\OneDrive - Kaunas University of Technology\Darbalaukis\ISPagrindai-kasparas-sudetingesne-funkcija\backend\Parktronikai.Api\obj\Debug\net8.0\Parktronikai.Api.MvcApplicationPartsAssemblyInfo.cache
+C:\Users\kaspv\OneDrive - Kaunas University of Technology\Darbalaukis\ISPagrindai-kasparas-sudetingesne-funkcija\backend\Parktronikai.Api\obj\Debug\net8.0\rjimswa.dswa.cache.json
+C:\Users\kaspv\OneDrive - Kaunas University of Technology\Darbalaukis\ISPagrindai-kasparas-sudetingesne-funkcija\backend\Parktronikai.Api\obj\Debug\net8.0\rjsmrazor.dswa.cache.json
+C:\Users\kaspv\OneDrive - Kaunas University of Technology\Darbalaukis\ISPagrindai-kasparas-sudetingesne-funkcija\backend\Parktronikai.Api\obj\Debug\net8.0\rjsmcshtml.dswa.cache.json
+C:\Users\kaspv\OneDrive - Kaunas University of Technology\Darbalaukis\ISPagrindai-kasparas-sudetingesne-funkcija\backend\Parktronikai.Api\obj\Debug\net8.0\scopedcss\bundle\Parktronikai.Api.styles.css
+C:\Users\kaspv\OneDrive - Kaunas University of Technology\Darbalaukis\ISPagrindai-kasparas-sudetingesne-funkcija\backend\Parktronikai.Api\obj\Debug\net8.0\staticwebassets.build.json
+C:\Users\kaspv\OneDrive - Kaunas University of Technology\Darbalaukis\ISPagrindai-kasparas-sudetingesne-funkcija\backend\Parktronikai.Api\obj\Debug\net8.0\staticwebassets.build.json.cache
+C:\Users\kaspv\OneDrive - Kaunas University of Technology\Darbalaukis\ISPagrindai-kasparas-sudetingesne-funkcija\backend\Parktronikai.Api\obj\Debug\net8.0\staticwebassets.development.json
+C:\Users\kaspv\OneDrive - Kaunas University of Technology\Darbalaukis\ISPagrindai-kasparas-sudetingesne-funkcija\backend\Parktronikai.Api\obj\Debug\net8.0\staticwebassets.build.endpoints.json
+C:\Users\kaspv\OneDrive - Kaunas University of Technology\Darbalaukis\ISPagrindai-kasparas-sudetingesne-funkcija\backend\Parktronikai.Api\obj\Debug\net8.0\swae.build.ex.cache
+C:\Users\kaspv\OneDrive - Kaunas University of Technology\Darbalaukis\ISPagrindai-kasparas-sudetingesne-funkcija\backend\Parktronikai.Api\obj\Debug\net8.0\Parktron.C1557D7A.Up2Date
+C:\Users\kaspv\OneDrive - Kaunas University of Technology\Darbalaukis\ISPagrindai-kasparas-sudetingesne-funkcija\backend\Parktronikai.Api\obj\Debug\net8.0\Parktronikai.Api.dll
+C:\Users\kaspv\OneDrive - Kaunas University of Technology\Darbalaukis\ISPagrindai-kasparas-sudetingesne-funkcija\backend\Parktronikai.Api\obj\Debug\net8.0\refint\Parktronikai.Api.dll
+C:\Users\kaspv\OneDrive - Kaunas University of Technology\Darbalaukis\ISPagrindai-kasparas-sudetingesne-funkcija\backend\Parktronikai.Api\obj\Debug\net8.0\Parktronikai.Api.pdb
+C:\Users\kaspv\OneDrive - Kaunas University of Technology\Darbalaukis\ISPagrindai-kasparas-sudetingesne-funkcija\backend\Parktronikai.Api\obj\Debug\net8.0\Parktronikai.Api.genruntimeconfig.cache
+C:\Users\kaspv\OneDrive - Kaunas University of Technology\Darbalaukis\ISPagrindai-kasparas-sudetingesne-funkcija\backend\Parktronikai.Api\obj\Debug\net8.0\ref\Parktronikai.Api.dll
+C:\Users\kaspv\AppData\Local\Temp\claude\s\318525233948\scratchpad\build\appsettings.Development.json
+C:\Users\kaspv\AppData\Local\Temp\claude\s\318525233948\scratchpad\build\appsettings.json
+C:\Users\kaspv\AppData\Local\Temp\claude\s\318525233948\scratchpad\build\Parktronikai.Api.staticwebassets.endpoints.json
+C:\Users\kaspv\AppData\Local\Temp\claude\s\318525233948\scratchpad\build\x86\leptonica-1.82.0.dll
+C:\Users\kaspv\AppData\Local\Temp\claude\s\318525233948\scratchpad\build\x86\tesseract50.dll
+C:\Users\kaspv\AppData\Local\Temp\claude\s\318525233948\scratchpad\build\x64\leptonica-1.82.0.dll
+C:\Users\kaspv\AppData\Local\Temp\claude\s\318525233948\scratchpad\build\x64\tesseract50.dll
+C:\Users\kaspv\AppData\Local\Temp\claude\s\318525233948\scratchpad\build\Parktronikai.Api.exe
+C:\Users\kaspv\AppData\Local\Temp\claude\s\318525233948\scratchpad\build\Parktronikai.Api.deps.json
+C:\Users\kaspv\AppData\Local\Temp\claude\s\318525233948\scratchpad\build\Parktronikai.Api.runtimeconfig.json
+C:\Users\kaspv\AppData\Local\Temp\claude\s\318525233948\scratchpad\build\Parktronikai.Api.dll
+C:\Users\kaspv\AppData\Local\Temp\claude\s\318525233948\scratchpad\build\Parktronikai.Api.pdb

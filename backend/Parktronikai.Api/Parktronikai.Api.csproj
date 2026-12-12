@@ -5,6 +5,8 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>Parktronikai.Api</RootNamespace>
+    <!-- Mokėjimų raktai laikomi dotnet user-secrets (ne repozitorijoje), žr. README -->
+    <UserSecretsId>parktronikai-api-mokejimai</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>
