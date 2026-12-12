@@ -1,0 +1,232 @@
+# Parkavimo vietų informacinė sistema – „Parktronikai“
+
+KTU ISP komandinis projektas. Darbinė sistema sukurta pagal GUI prototipą (`Parktronikai/`) ir L4 ataskaitą.
+
+| Dalis | Technologija | Katalogas |
+|---|---|---|
+| Duomenų bazė | MySQL / MariaDB (XAMPP) | `database/` (`schema.sql`, `seed.sql`) |
+| Backend | ASP.NET Core Web API (.NET 8), EF Core + `Pomelo.EntityFrameworkCore.MySql`, `BCrypt.Net-Next` | `backend/Parktronikai.Api/` |
+| Frontend | React + Vite, `react-router-dom` (be UI bibliotekų) | `frontend/` |
+| Prototipas (nekeičiamas, tik nuoroda) | statinis HTML | `Parktronikai/` |
+
+---
+
+## Paleidimas
+
+### Reikalavimai
+- **XAMPP** (MySQL/MariaDB + phpMyAdmin).
+- **.NET 8 SDK** (`dotnet --version` turi rodyti 8.x arba naujesnę SDK su .NET 8 runtime).
+- **Node.js 20.19+ arba 22.12+** (to reikalauja Vite 8) ir npm.
+
+### 1. Duomenų bazė (phpMyAdmin)
+1. XAMPP Control Panel paleiskite **MySQL** (ir Apache, jei naudojate phpMyAdmin).
+2. Atidarykite http://localhost/phpmyadmin.
+3. **Nepasirinkę jokios duomenų bazės** spauskite *Import* (Importuoti) ir importuokite `database/schema.sql`.
+   Skriptas pats ištrina (jei yra) ir sukuria DB `parkavimo_sistema`, todėl jos kurti ranka nereikia.
+4. Tada tuo pačiu būdu importuokite `database/seed.sql` (testiniai duomenys).
+
+Norint atstatyti pradinius duomenis, tiesiog dar kartą importuokite abu failus ta pačia tvarka.
+
+### 2. Backend
+```bash
+cd backend/Parktronikai.Api
+dotnet run
+```
+Svarbu: `dotnet run` reikia leisti aplanke `backend/Parktronikai.Api` (ten yra `.csproj`), o ne `backend/`. Iš `backend/` galima `dotnet run --project Parktronikai.Api`.
+
+API veikia adresu http://localhost:5000 (profilis `http` iš `Properties/launchSettings.json`, aplinka `Development`).
+
+**Prisijungimas prie DB** nustatytas `appsettings.Development.json`:
+```
+Server=localhost;Port=3306;Database=parkavimo_sistema;User=root;Password=;
+```
+Tai standartinis XAMPP nustatymas (root be slaptažodžio). Jei jūsų MySQL `root` turi slaptažodį arba kitą prievadą:
+- pakeiskite `ConnectionStrings:Parkavimas` faile `backend/Parktronikai.Api/appsettings.Development.json` (šio pakeitimo nekomituokite), **arba**
+- nustatykite aplinkos kintamąjį `ConnectionStrings__Parkavimas` (PowerShell: `$env:ConnectionStrings__Parkavimas="Server=...;Password=...;"`).
+
+Serverio versija nustatoma automatiškai (`ServerVersion.AutoDetect`), todėl tinka ir MariaDB (XAMPP), ir MySQL. **MySQL turi būti paleistas prieš `dotnet run`**, kitaip programa iškart nutrūks su prisijungimo klaida.
+
+### 3. Frontend
+```bash
+cd frontend
+npm install
+npm run dev
+```
+Atidarykite **http://localhost:5173**. Vite `/api` užklausas peradresuoja į `http://localhost:5000` (`vite.config.js`), todėl backend ir frontend turi veikti kartu.
+
+Gamybinis rinkinys: `npm run build` → `frontend/dist/`.
+
+### Testiniai naudotojai (slaptažodis visiems: `Test123!`)
+| El. paštas | Rolė |
+|---|---|
+| admin@parkavimas.lt | Administratorius |
+| ruta.savininke@parkavimas.lt | Aikštelės savininkas |
+| tomas.savininkas@parkavimas.lt | Aikštelės savininkas |
+| jonas@parkavimas.lt, egle@parkavimas.lt, mantas@parkavimas.lt, gabija@parkavimas.lt, lukas@parkavimas.lt | Vairuotojas |
+
+Prisijungus nukreipiama į rolės pagrindinį langą: vairuotojas → `Vair_pagr`, savininkas → `Aiks_sav_pagr`, administratorius → `Admin_pagr`.
+
+---
+
+## Funkcijų būsena
+
+Panaudojimo atvejai sunumeruoti kaip ataskaitos 2.2 skyriuje. „Bendra dalis“ – funkcijos, kurių ataskaita nepriskiria konkrečiam nariui (realizuotos bendrai).
+Neatliktų funkcijų langai yra statiniai (išdėstymas kaip prototipe) ir rodo pranešimą „Funkciją realizuos: &lt;Vardas&gt;“; backend'o jiems nėra.
+
+| Funkcija | Langai | Būsena | Atsakingas |
+|---|---|---|---|
+| 2.2.1 Prisiregistruoti | `Regsit` | Realizuota | Bendra dalis |
+| 2.2.2 Prisijungti | `/` (Prisijungimas) | Realizuota | Bendra dalis |
+| 2.2.3 Atsijungti | `Ats_patv` | Realizuota | Bendra dalis |
+| 2.2.4 Peržiūrėti paskyrą | `Pask_perz` | Realizuota | Bendra dalis |
+| 2.2.5 Redaguoti paskyrą (su automobiliais) | `Pask_red` | Realizuota | Bendra dalis |
+| 2.2.6 Šalinti paskyrą | `Pask_sal` | Realizuota | Bendra dalis |
+| 2.2.7 Pasirinkti parkavimo zoną (iš sąrašo) | `Vair_pagr`, `Zon_info`, `Auto_pas` | Realizuota | Bendra dalis |
+| 2.2.7 Zonų žemėlapis vairuotojo lange | `Vair_pagr` (žemėlapio kortelė) | Neatlikta | Julius |
+| 2.2.8 Atpažinti automobilio numerius ir duoti leidimą | `Ivaz_tikr` | Neatlikta | Domas |
+| 2.2.9 Aktyvuoti laikmatį | `Zon_info`, `Laikm` | Realizuota | Bendra dalis |
+| 2.2.10 Užbaigti aktyvų parkavimą (sumos skaičiavimas, `Mokejimas` įrašas) | `Laikm`, `Mok` (tik suvestinė) | Realizuota | Bendra dalis |
+| 2.2.11 Apmokėti sumą (PaySera) | `Mok`, `PaySera_sas` | Neatlikta | Kasparas |
+| 2.2.12 Automatiškai nuskaityti sumą (bankas) | `Mok`, `Banko_sas` | Neatlikta | Kasparas |
+| 2.2.13 Siųsti užklausą automobilių registravimui | `Aiks_sav_pagr` → `Auto_nr_ived` | Neatlikta | Dominykas |
+| 2.2.14 Redaguoti aikštelę | `Aiks_red` | Realizuota | Bendra dalis |
+| 2.2.15 Pašalinti aikštelę | `Aiks_sal` | Realizuota | Bendra dalis |
+| 2.2.16 Sekti laisvas parkavimo vietas | `Aiks_sav_pagr`, `Aiks_info` | Realizuota | Bendra dalis |
+| 2.2.17 Registruoti aikštelę | `Aiks_regist` | Realizuota | Bendra dalis |
+| 2.2.18 Peržiūrėti zonas (sąrašas) | `Zon_vald` | Realizuota (be žemėlapio) | Bendra dalis |
+| 2.2.19 Pridėti zoną (su koordinatėmis žemėlapyje) | `Zon_kur`, `Zon_prid_patv` | Neatlikta | Julius |
+| 2.2.20 Redaguoti zoną | `Zon_red`, `Zon_red_patv` | Neatlikta | Julius |
+| 2.2.21 Šalinti zoną | `Zon_sal` | Realizuota | Bendra dalis |
+| 2.2.22 Generuoti ataskaitas | `Atask_gen`, `Atask_perz` | Realizuota | Bendra dalis |
+| 2.2.23 Siųsti pranešimus | `Pran_siunt`, `Pran_perz` | Neatlikta | Gustas |
+| 2.2.24 Kurti pranešimų šablonus (duomenys) | `Sabl_kur` | Realizuota | Bendra dalis |
+| 2.2.24 Šablono dizainas (estetiško šablono generavimas) | `Sabl_diz` | Neatlikta | Gustas |
+| 2.2.25 Redaguoti pranešimų šablonus | `Sabl_red` | Realizuota | Bendra dalis |
+| 2.2.26 Šalinti pranešimų šablonus | `Sabl_sal` | Realizuota | Bendra dalis |
+| 2.2.27 Peržiūrėti užklausas (abiejų tipų) | `Uzkl_perz` | Realizuota | Bendra dalis |
+| 2.2.28 Patvirtinti aikštelės registravimo užklausas | `Uzkl_patv` (`?tipas=aikstele`) | Realizuota | Bendra dalis |
+| 2.2.28 Patvirtinti automobilių registravimo užklausas | `Uzkl_patv` (`?tipas=automobiliai`, dabar tik peržiūra) | Neatlikta | Dominykas |
+| 2.2.29 Peržiūrėti naudotojus | `Naud_perz` | Realizuota | Bendra dalis |
+| 2.2.30 Redaguoti naudotojų paskyras | `Naud_red` | Realizuota | Bendra dalis |
+| 2.2.31 Šalinti naudotojų paskyras | `Naud_sal` | Realizuota | Bendra dalis |
+
+Kiekvienam neatliktos funkcijos atsakingajam paruoštas atskiras užduoties tekstas: [KOLEGOMS_PROMPTAS.md](KOLEGOMS_PROMPTAS.md).
+
+---
+
+## Architektūra ir kaip tęsti
+
+### Struktūra
+```
+database/                     schema.sql, seed.sql – GALUTINIAI, nekeičiami
+Parktronikai/                 HTML prototipas (išvaizdos šaltinis)
+backend/Parktronikai.Api/
+  Program.cs                  DB, JSON nustatymai, cookie autentifikacija
+  appsettings.Development.json  connection string „Parkavimas“
+  Data/AppDbContext.cs        DbSet'ai (pavadinimai = DB lentelės), sudėtinis raktas,
+                              TrintiNaudotojaAsync() – naudotojo ir jo duomenų šalinimas
+  Models/                     po vieną klasę kiekvienai DB lentelei (20 vnt.)
+  Models/Konstantos.cs        Roles, Busenos, MokejimoBudai, Pagalba (NaudotojoId, Dabar, Siandien, TinkamasElPastas)
+  Controllers/                AuthController, PaskyraController, ZonosController, ParkavimasController,
+                              AikstelesController, UzklausosController, NaudotojaiController,
+                              SablonaiController, AtaskaitosController
+frontend/
+  vite.config.js              prievadas 5173, /api → http://localhost:5000
+  src/main.jsx                BrowserRouter + App + styles.css
+  src/App.jsx                 ROUTES lentelė (visi 41 langai) ir /auth/me užkrovimas
+  src/api.js                  api(path, {method, body}) – vienintelis būdas kreiptis į backend'ą
+  src/auth.js                 AuthContext, useAuth()
+  src/utils.js                ROLE, ROLES, BUSENOS, DIENOS, formatavimo funkcijos (money, laikas, laikasDB, ...)
+  src/styles.css              prototipo assets/styles.css kopija (baitas į baitą, NEKEISTI)
+  src/components/
+    Layout.jsx                viršutinė juosta + navigacija (NAV), prieigos apsauga pagal rolę
+    DialogPage.jsx            dialogo langas virš „fono“ puslapio (kaip prototipe)
+    Navigacija.jsx            useGrizti(), BackLink
+    Forma.jsx                 useForma, fc(), FieldError, Klaida, Sekme – formos ir klaidų rodymas
+    Realizuos.jsx             pranešimas „Funkciją realizuos: …“
+    AikstelesLaukai.jsx       bendri aikštelės formos laukai (Aiks_regist, Aiks_red)
+  src/pages/<Prototipo katalogas>/<Langas>.jsx   – vienas failas = vienas prototipo langas
+```
+
+Sąmoningai **nėra** repository/service sluoksnių: kontroleris tiesiogiai naudoja `AppDbContext`. Testų nėra.
+
+### Kaip pridėti endpoint'ą
+1. Visos 20 DB lentelių jau turi modelius `Models/` ir DbSet'us `AppDbContext` – naujų kurti nereikia. **DB schemos keisti negalima**, migracijų nenaudojame.
+2. Esamame kontroleryje (arba naujame `Controllers/XxxController.cs`) pridėkite metodą:
+   ```csharp
+   [ApiController]
+   [Route("api/xxx")]
+   [Authorize(Roles = Roles.AdministratoriusVardas)]   // arba [Authorize] – bet kuris prisijungęs
+   public class XxxController : ControllerBase
+   {
+       private readonly AppDbContext db;
+       public XxxController(AppDbContext db) { this.db = db; }
+
+       [HttpGet("{id:int}")]
+       public async Task<IActionResult> Get(int id)
+       {
+           var z = await db.Parkavimo_zona.FindAsync(id);
+           if (z == null) return NotFound(new { message = "Zona nerasta." });
+           return Ok(z);
+       }
+   }
+   ```
+3. Klaidas grąžinkite tokiu formatu (frontend'as jį moka parodyti):
+   - bendra klaida: `BadRequest(new { message = "Lietuviškas pranešimas." })`;
+   - laukų klaidos: `BadRequest(new { message = "...", errors = new Dictionary<string,string> { ["Lauko_pavadinimas"] = "..." } })`.
+4. Prisijungusio naudotojo id: `User.NaudotojoId()`. Dabartinis laikas DB'ei: `Pagalba.Dabar()` (be laiko zonos, sekundžių tikslumu), data: `Pagalba.Siandien()`.
+5. Patikrinkite: `dotnet build`, tada `curl` arba naršyklėje per frontend'ą.
+
+### Kaip pridėti / pakeisti puslapį
+1. Langas jau turi failą `frontend/src/pages/<Katalogas>/<Langas>.jsx` ir maršrutą `App.jsx` `ROUTES` lentelėje – dažniausiai reikia tik pakeisti tą failą.
+2. HTML markup'ą imkite iš atitinkamo `Parktronikai/<Katalogas>/<Langas>.html` (prototipo kataloguose yra lietuviškos raidės: `Klientų_dalis`, `Privačios_parkavimo_vietos`; frontend'e – be jų) (`class` → `className`, `for` → `htmlFor`, uždaromos žymės). Naujų CSS taisyklių nerašykite – naudokite esamas klases.
+3. Duomenys: `const d = await api('/xxx/1')`; siuntimas: `await api('/xxx', { method: 'POST', body: {...} })`. Klaida turi `e.message` ir `e.errors` (laukų klaidos).
+4. Formoms naudokite `useForma` + `fc(errors, 'Laukas')` + `<FieldError>` (žr. `Pask_red.jsx`, `Aiks_regist.jsx`).
+5. Naujas maršrutas (jei reikia) – eilutė `ROUTES` masyve: `{ path, element, roles?, dialogas?, viesas?, isorinis? }`.
+   - `roles` – leidžiamų rolių id (`ADMIN`, `SAVININKAS`); be jo – bet kuris prisijungęs;
+   - `dialogas: true` – rodomas be viršutinės juostos, komponentas apgaubiamas `<DialogPage fonas="/kelias/į/foną">`;
+   - `isorinis: true` – išorinės sistemos langas (PaySera, bankas), be juostos;
+   - `viesas: true` – tik neprisijungusiems.
+6. Navigacija tarp langų – `<Link to="/Katalogas/Langas?id=..">`; „Atgal“ – `useGrizti()` / `<BackLink to="..">`.
+7. Patikrinkite: `npm run build` ir rankiniu būdu naršyklėje.
+
+### Autentifikacija ir rolės
+- Cookie autentifikacija (`Parktronikai.Auth`, HttpOnly, 8 val., slenkantis galiojimas). Prisijungimas: `POST /api/auth/login`, atsijungimas: `POST /api/auth/logout`, dabartinis naudotojas: `GET /api/auth/me`.
+- Slaptažodžiai saugomi `Naudotojas.Slaptazodis_hash` kaip BCrypt hash.
+- Cookie claim'ai: `NameIdentifier` = `id_Naudotojas`, `Name` = `Vardas`, `Role` = rolės pavadinimas (`Vairuotojas`, `Administratorius`, `Aiksteles_savininkas`).
+- Backend'as neperadresuoja: neprisijungus grąžina **401**, neturint teisių – **403**.
+- Frontend'e `Layout.jsx` saugo maršrutus: neprisijungęs → `/`; prisijungęs viešame lange → rolės pagrindinis langas; netinkama rolė → „Prieiga negalima“. `api.js` gavęs 401 (ne `/auth/` užklausai) grąžina į prisijungimą.
+- Administratorius gali atidaryti ir savininko langus (mato tik savo aikšteles).
+
+### Kodo konvencijos
+- **Pavadinimai = DB stulpeliai.** Modelių savybės, DbSet'ai ir JSON laukai rašomi tiksliai kaip `schema.sql` (pvz., `Zonos_pavadinimas`, `fk_Naudotojasid_Naudotojas`). JSON nekeičiamas į camelCase (`PropertyNamingPolicy = null`).
+- Laikas (`TimeOnly`) JSON'e siunčiamas `HH:mm:ss` formatu (frontend'e `laikasDB()`), `"07:30"` backend'as atmes.
+- Visi naudotojui matomi tekstai ir klaidų pranešimai – **lietuviškai**, kaip prototipe. Komentarai trumpi, lietuviški.
+- Be papildomų bibliotekų, be abstrakcijų sluoksnių. `styles.css` nekeičiamas.
+- Kaskadinis šalinimas, kur DB FK neturi `ON DELETE CASCADE`, daromas ranka (`ExecuteDeleteAsync`) – žr. `AppDbContext.TrintiNaudotojaAsync`, `ZonosController.Delete`.
+
+---
+
+## Prielaidos
+
+Sprendimai, kurių ataskaita ar DB schema tiesiogiai neapibrėžia:
+
+1. **Zonos šalinimas** draudžiamas, jei zonoje yra aktyvių parkavimų. Kitu atveju kartu ištrinamos zonos baigtos sesijos ir jų mokėjimai (FK `Parkavimo_sesija → Parkavimo_zona` neturi kaskados). Koordinatės ir apmokestinimo laikai trinami DB kaskada.
+2. **Naudotojo / paskyros šalinimas** ištrina visus susijusius duomenis: sesijų mokėjimus, sesijas, aikštelių ir automobilių užklausas, aikšteles, sukurtus šablonus. Savo paskyros pašalinti negalima, kol yra aktyvus parkavimas; reikia įvesti slaptažodį. Administratorius negali pašalinti savęs ir pakeisti savo rolės.
+3. **Automobilio pašalinimas iš paskyros** ištrina tik ryšį `Naudotojo_transporto_priemone`, ne patį `Transporto_priemone` įrašą (jis gali būti naudojamas sesijose ar kitų naudotojų). Automobilio su aktyviu parkavimu pašalinti negalima.
+4. **Pridedant automobilį**, kurio valstybinis numeris jau yra DB, susiejama su esamu įrašu (ryšys M:N), naujas nekuriamas.
+5. **Pranešimų šablonas**: prototipo laukų „Tema“ / „Turinys“ DB lentelėje `Pranesimo_sablonas` nėra, todėl naudojami `Pavadinimas`, `Tipas`, `Aprasymas`. `Fono_spalva` formoje neredaguojama (rodoma peržiūroje) – tai šablono dizaino dalis (Gustas). Šablono pavadinimas turi būti unikalus.
+6. **Automobilių užklausos būsena**: lentelė `Automobilio_registravimo_uzklausa` neturi `Busena` stulpelio, todėl sąraše būsena išvedama iš `Uzklausos_automobilis`: jei yra bent vienas laukiantis (arba automobilių nėra) – „Laukiama“, kitaip jei yra bent vienas patvirtintas – „Patvirtinta“, kitaip – „Atmesta“.
+7. **Patvirtinus / atmetus aikštelės užklausą** sukuriamas `Pranesimas` ir `Pranesimo_gavejas` aikštelės savininkui. Sprendimą galima priimti tik užklausai, kurios būsena „Laukiama“.
+8. **Parkavimo suma** = trukmė, suapvalinta **į viršų** iki zonos `Skaiciuojama_intervalas_min` (jei nenurodytas – 1 min.), mažiausiai vienas intervalas, × `Tarifas_val` / 60, suapvalinta iki centų. `Apmokestinimo_laikas` (apmokestinimo valandos) sumai **įtakos neturi** – jos tik rodomos zonos lange.
+9. **Užbaigus parkavimą** sukuriamas `Mokejimas` su `Ar_apmoketa = false`; `Mokejimo_budas` = 1 (susieta kortelė), jei naudotojas turi `Mokejimo_tokenas`, kitaip 2 (PaySera). Kol automobilis turi neapmokėtą sesiją, naujo parkavimo su juo pradėti negalima. Pats apmokėjimas nerealizuotas (Kasparas).
+10. **Mok langas** parkavimo suvestinę gauna per maršruto `state` iš „Užbaigti parkavimą“ rezultato; atidarius tiesiogiai rodomi brūkšniai.
+11. **Rolės pakeitimas** (administratoriaus) įsigalioja naudotojui prisijungus iš naujo (rolė saugoma cookie). `GET /api/auth/me` rolę visada skaito iš DB.
+12. **Administratorius** paveldi aikštelės savininko langus; mato ir valdo tik savo aikšteles.
+13. **Aikštelė**: registruojant `Laisvu_vietu_skaicius` = `Vietu_skaicius` ir sukuriama užklausa „Laukiama“. Redaguojant vietų skaičius negali būti mažesnis už užimtų; laisvų vietų skaičius perskaičiuojamas. Šalinti galima tik kai aikštelėje nėra automobilių (laisvų = visų). Darbo pradžia turi būti ankstesnė už pabaigą.
+14. **Ataskaitos**: yra tik vienas tipas – „Zonų užimtumo“ (parkavimų skaičius, suma, vidutinė trukmė pagal zonas). Įtraukiamos sesijos, kurių `Pradzia` patenka į [nuo; iki] (imtinai, visa „iki“ diena).
+15. **Savaitės dienų** pavadinimai rodomi su lietuviškomis raidėmis pagal `id` (DB `name` stulpelyje jos be diakritikų).
+16. Prototipe yra **41** HTML langas (ne 42) – realizuoti visi 41 maršrutai.
+17. Minimalus slaptažodžio ilgis – 6 simboliai. El. pašto formatas tikrinamas paprastu šablonu, el. paštas turi būti unikalus.
+18. `Ivaz_tikr` lango aikštelių pasirinkimas statinis (funkciją realizuos Domas).
+19. Visi laikai serveryje saugomi kaip vietinis serverio laikas be laiko zonos; laikmatis frontend'e koreguojamas pagal serverio laiką (`Serverio_laikas`).
