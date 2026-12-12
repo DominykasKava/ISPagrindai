@@ -6,7 +6,7 @@ KTU ISP komandinis projektas. Darbinė sistema sukurta pagal GUI prototipą (`Pa
 |---|---|---|
 | Duomenų bazė | MySQL / MariaDB (XAMPP) | `database/` (`schema.sql`, `seed.sql`) |
 | Backend | ASP.NET Core Web API (.NET 8), EF Core + `Pomelo.EntityFrameworkCore.MySql`, `BCrypt.Net-Next`, `Tesseract` (numerių OCR) | `backend/Parktronikai.Api/` |
-| Frontend | React + Vite, `react-router-dom` (be UI bibliotekų) | `frontend/` |
+| Frontend | React + Vite, `react-router-dom`, `leaflet` (OpenStreetMap žemėlapis, be UI bibliotekų) | `frontend/` |
 | Prototipas (nekeičiamas, tik nuoroda) | statinis HTML | `Parktronikai/` |
 
 ---
@@ -83,7 +83,7 @@ Neatliktų funkcijų langai yra statiniai (išdėstymas kaip prototipe) ir rodo 
 | 2.2.5 Redaguoti paskyrą (su automobiliais) | `Pask_red` | Realizuota | Bendra dalis |
 | 2.2.6 Šalinti paskyrą | `Pask_sal` | Realizuota | Bendra dalis |
 | 2.2.7 Pasirinkti parkavimo zoną (iš sąrašo) | `Vair_pagr`, `Zon_info`, `Auto_pas` | Realizuota | Bendra dalis |
-| 2.2.7 Zonų žemėlapis vairuotojo lange | `Vair_pagr` (žemėlapio kortelė) | Neatlikta | Julius |
+| 2.2.7 Zonų žemėlapis vairuotojo lange | `Vair_pagr` (žemėlapio kortelė) | Realizuota | Julius |
 | 2.2.8 Atpažinti automobilio numerius ir duoti leidimą | `Ivaz_tikr` | Realizuota | Domas |
 | 2.2.9 Aktyvuoti laikmatį | `Zon_info`, `Laikm` | Realizuota | Bendra dalis |
 | 2.2.10 Užbaigti aktyvų parkavimą (sumos skaičiavimas, `Mokejimas` įrašas) | `Laikm`, `Mok` (tik suvestinė) | Realizuota | Bendra dalis |
@@ -94,9 +94,9 @@ Neatliktų funkcijų langai yra statiniai (išdėstymas kaip prototipe) ir rodo 
 | 2.2.15 Pašalinti aikštelę | `Aiks_sal` | Realizuota | Bendra dalis |
 | 2.2.16 Sekti laisvas parkavimo vietas | `Aiks_sav_pagr`, `Aiks_info` | Realizuota | Bendra dalis |
 | 2.2.17 Registruoti aikštelę | `Aiks_regist` | Realizuota | Bendra dalis |
-| 2.2.18 Peržiūrėti zonas (sąrašas) | `Zon_vald` | Realizuota (be žemėlapio) | Bendra dalis |
-| 2.2.19 Pridėti zoną (su koordinatėmis žemėlapyje) | `Zon_kur`, `Zon_prid_patv` | Neatlikta | Julius |
-| 2.2.20 Redaguoti zoną | `Zon_red`, `Zon_red_patv` | Neatlikta | Julius |
+| 2.2.18 Peržiūrėti zonas (sąrašas ir žemėlapis) | `Zon_vald`, `Vair_pagr` | Realizuota | Bendra dalis / Julius |
+| 2.2.19 Pridėti zoną (su koordinatėmis žemėlapyje) | `Zon_kur`, `Zon_prid_patv` | Realizuota | Julius |
+| 2.2.20 Redaguoti zoną | `Zon_red`, `Zon_red_patv` | Realizuota | Julius |
 | 2.2.21 Šalinti zoną | `Zon_sal` | Realizuota | Bendra dalis |
 | 2.2.22 Generuoti ataskaitas | `Atask_gen`, `Atask_perz` | Realizuota | Bendra dalis |
 | 2.2.23 Siųsti pranešimus | `Pran_siunt`, `Pran_perz` | Neatlikta | Gustas |
@@ -239,3 +239,8 @@ Sprendimai, kurių ataskaita ar DB schema tiesiogiai neapibrėžia:
     - Formatas tikrinamas pagal failo turinį (JPG / PNG), daugiausia 10 MB. Nuotrauka išsaugoma `uploads/ivaziavimai/<data>_<laikas>.jpg|png` (tos pačios sekundės failams pridedama `_2`, `_3`). Nuotraukos per API neteikiamos (`UseStaticFiles` nėra) – jos saugomos tik įrašo istorijai; lange rodoma vietinė peržiūra.
     - Mygtukas „Naudoti pavyzdinę nuotrauką“ (kaip prototipe) sugeneruoja automobilio paveikslėlį su numeriu `LKA 123` ir jį tikrina tuo pačiu keliu.
 19. Visi laikai serveryje saugomi kaip vietinis serverio laikas be laiko zonos; laikmatis frontend'e koreguojamas pagal serverio laiką (`Serverio_laikas`).
+20. **Zonų žemėlapis ir valdymas** (`Vair_pagr`, `Zon_vald`, `Zon_kur`, `Zon_prid_patv`, `Zon_red`, `Zon_red_patv`, 2.2.7 / 2.2.18–2.2.20):
+    - Žemėlapis realizuotas naudojant `leaflet` su nemokamais OpenStreetMap sluoksniais (`tile.openstreetmap.org`, be API rakto ir prisijungimo), veikia per visą ekraną po navigacijos juosta su suskleidžiamais overlay langais (sąrašas, kūrimas, redagavimas, apmokestinimo laikų ir zonos informacijos popupai), GPS vietos nustatymu ir gyvu serverio laikrodžiu (mokamo/nemokamo laiko būsena). Vairuotojas mato tik aktyvias zonas.
+    - Kadangi DB lentelė `Parkavimo_zona` neturi atskiro spalvos stulpelio, standartinės spalvos (Raudonoji, Geltonoji, Mėlynoji, Žalioji, Oranžinė) koduojamos `Zonos_pavadinimas` priešdėlyje (kaip `seed.sql`), o bet kuri kita pasirinkta spalva – `[#RRGGBB]` priešdėliu; sąsajoje rodoma spalvinė žymė ir švarus pavadinimas. Neaktyvios zonos administratoriui žymimos brūkšnine linija.
+    - Pridedant arba redaguojant zoną būtini bent 3 ribos taškai; taškus galima pridėti spaudžiant žemėlapyje, perkelti tempiant pele arba pašalinti dešiniuoju pelės klavišu (arba mygtukais „Atšaukti paskutinį tašką“ / „Išvalyti taškus“). Serveris tikrina, ar naujos / pakeistos zonos daugiakampis nesikerta su kitomis esamomis zonomis.
+    - Apmokestinimo laikų parinktis „Pirmadienis–Penktadienis“ formoje išskleidžiama į 5 `Apmokestinimo_laikas` įrašus (`Diena` 1–5). Redaguojant zoną esamos koordinatės ir apmokestinimo laikai ištrinami ir įrašomi iš naujo.
