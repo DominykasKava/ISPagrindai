@@ -57,6 +57,28 @@ Atidarykite **http://localhost:5173**. Vite `/api` užklausas peradresuoja į `h
 
 Gamybinis rinkinys: `npm run build` → `frontend/dist/`.
 
+### 4. Mokėjimai (nebūtina) – PaySera ir Stripe bandomuoju režimu
+Be raktų sistema veikia su **imitaciniais** `PaySera_sas` / `Banko_sas` langais. Norint tikrų mokėjimo sistemų **bandomuoju režimu (pinigai neimami)**:
+
+1. **PaySera** (vienkartinis mokėjimas, naujoji *Paysera Checkout* / Checkout Modern API): Paysera savitarnoje sukurkite projektą ir laikykite jį **„Testavimo režime“** (projekto ⋮ meniu → *Enable Test Mode*). Projekto integracijos nustatymuose gaukite **Client ID** ir **Client Secret**. Bandomąjį režimą valdo pats projektas – kol jis įjungtas, pinigai nerenkami.
+2. **Stripe** (susieta kortelė ir automatinis nuskaitymas): susikurkite Stripe paskyrą, *Developers → API keys* nukopijuokite **test** raktą `sk_test_…`. Kiti raktai (pvz., `sk_live_…`) sąmoningai ignoruojami – tada naudojama imitacija.
+3. Raktus įrašykite **user-secrets** (saugomi jūsų kompiuteryje, ne repozitorijoje; niekada nerašykite jų į `appsettings*.json`):
+   ```bash
+   cd backend/Parktronikai.Api
+   dotnet user-secrets set "Mokejimai:PaySera:ClientId" "<Client ID>"
+   dotnet user-secrets set "Mokejimai:PaySera:ClientSecret" "<Client Secret>"
+   dotnet user-secrets set "Mokejimai:Stripe:SecretKey" "sk_test_..."
+   ```
+   (arba aplinkos kintamaisiais `Mokejimai__PaySera__ClientId`, `Mokejimai__PaySera__ClientSecret`, `Mokejimai__Stripe__SecretKey`).
+4. Paleiskite backend'ą iš naujo.
+
+Testavimas:
+- Kortelė susiejama **Paskyros peržiūros** lange („Susieti kortelę“ → Stripe puslapis). Stripe bandomosios kortelės: `4242 4242 4242 4242` – sėkmė; `4000 0000 0000 9995` – „trūksta lėšų“; galiojimas – bet kuri būsima data, CVC – bet kokie 3 skaitmenys.
+- Kortelės nesusiejus `Mok` → „Apmokėti“ nukreipia į paysera.com bandomąjį mokėjimą.
+- PaySera bandomosios kortelės: `4111 1111 1111 1111` (Visa) arba `5555 5555 5555 4444` (Mastercard), galiojimas `03/2030`, CVC `737`. Nesėkmei imituoti kortelės savininko vardu įrašykite `DECLINED`. Kitiems būdams (bankams) rodomas simuliatorius su sėkmės / nesėkmės pasirinkimu. Riba – 60 bandomųjų mokėjimų per valandą.
+- **PaySera webhook** (`/api/mokejimai/paysera/callback`) turi būti pasiekiamas iš interneto, todėl lokaliai jis neateina. Tai netrukdo: grįžus į `Mok`, užsakymo būsena paklausiama PaySera API (`GET orders/{id}`). Jei norite ir webhook, nurodykite viešą backend'o adresą (pvz., per tunelį) `Mokejimai:ViesasApiUrl`.
+- Stripe mažiausia nuskaitoma suma – 0,50 €; mažesnei sumai automatinis nuskaitymas grąžina klaidą (tokiu atveju atsiekite kortelę ir mokėkite per PaySera).
+
 ### Testiniai naudotojai (slaptažodis visiems: `Test123!`)
 | El. paštas | Rolė |
 |---|---|
@@ -86,9 +108,9 @@ Neatliktų funkcijų langai yra statiniai (išdėstymas kaip prototipe) ir rodo 
 | 2.2.7 Zonų žemėlapis vairuotojo lange | `Vair_pagr` (žemėlapio kortelė) | Neatlikta | Julius |
 | 2.2.8 Atpažinti automobilio numerius ir duoti leidimą | `Ivaz_tikr` | Realizuota | Domas |
 | 2.2.9 Aktyvuoti laikmatį | `Zon_info`, `Laikm` | Realizuota | Bendra dalis |
-| 2.2.10 Užbaigti aktyvų parkavimą (sumos skaičiavimas, `Mokejimas` įrašas) | `Laikm`, `Mok` (tik suvestinė) | Realizuota | Bendra dalis |
-| 2.2.11 Apmokėti sumą (PaySera) | `Mok`, `PaySera_sas` | Neatlikta | Kasparas |
-| 2.2.12 Automatiškai nuskaityti sumą (bankas) | `Mok`, `Banko_sas` | Neatlikta | Kasparas |
+| 2.2.10 Užbaigti aktyvų parkavimą (sumos skaičiavimas, `Mokejimas` įrašas) | `Laikm`, `Mok` (suvestinė) | Realizuota | Bendra dalis |
+| 2.2.11 Apmokėti sumą (PaySera bandomasis režimas; be raktų – imitacija) | `Mok`, `PaySera_sas` | Realizuota | Kasparas |
+| 2.2.12 Automatiškai nuskaityti sumą (Stripe bandomasis režimas; be raktų – imitacija), kortelės susiejimas | `Mok`, `Banko_sas`, `Pask_perz` | Realizuota | Kasparas |
 | 2.2.13 Siųsti užklausą automobilių registravimui | `Aiks_sav_pagr` → `Auto_nr_ived` | Neatlikta | Dominykas |
 | 2.2.14 Redaguoti aikštelę | `Aiks_red` | Realizuota | Bendra dalis |
 | 2.2.15 Pašalinti aikštelę | `Aiks_sal` | Realizuota | Bendra dalis |
@@ -130,7 +152,7 @@ backend/Parktronikai.Api/
   Models/Konstantos.cs        Roles, Busenos, MokejimoBudai, Pagalba (NaudotojoId, Dabar, Siandien, TinkamasElPastas)
   Controllers/                AuthController, PaskyraController, ZonosController, ParkavimasController,
                               AikstelesController, UzklausosController, NaudotojaiController,
-                              SablonaiController, AtaskaitosController, IvaziavimaiController
+                              SablonaiController, AtaskaitosController, IvaziavimaiController, MokejimaiController
   tessdata/eng.traineddata    Tesseract OCR modelis (tessdata_fast) – numerių atpažinimui
   uploads/ivaziavimai/        įkeltos įvažiavimų nuotraukos (sukuriama automatiškai, ne git'e)
 frontend/
@@ -148,6 +170,7 @@ frontend/
     Forma.jsx                 useForma, fc(), FieldError, Klaida, Sekme – formos ir klaidų rodymas
     Realizuos.jsx             pranešimas „Funkciją realizuos: …“
     AikstelesLaukai.jsx       bendri aikštelės formos laukai (Aiks_regist, Aiks_red)
+    MokejimoKortele.jsx       mokėjimo kortelės susiejimas / atsiejimas (Pask_perz)
   src/pages/<Prototipo katalogas>/<Langas>.jsx   – vienas failas = vienas prototipo langas
 ```
 
@@ -222,8 +245,8 @@ Sprendimai, kurių ataskaita ar DB schema tiesiogiai neapibrėžia:
 6. **Automobilių užklausos būsena**: lentelė `Automobilio_registravimo_uzklausa` neturi `Busena` stulpelio, todėl sąraše būsena išvedama iš `Uzklausos_automobilis`: jei yra bent vienas laukiantis (arba automobilių nėra) – „Laukiama“, kitaip jei yra bent vienas patvirtintas – „Patvirtinta“, kitaip – „Atmesta“.
 7. **Patvirtinus / atmetus aikštelės užklausą** sukuriamas `Pranesimas` ir `Pranesimo_gavejas` aikštelės savininkui. Sprendimą galima priimti tik užklausai, kurios būsena „Laukiama“.
 8. **Parkavimo suma** = trukmė, suapvalinta **į viršų** iki zonos `Skaiciuojama_intervalas_min` (jei nenurodytas – 1 min.), mažiausiai vienas intervalas, × `Tarifas_val` / 60, suapvalinta iki centų. `Apmokestinimo_laikas` (apmokestinimo valandos) sumai **įtakos neturi** – jos tik rodomos zonos lange.
-9. **Užbaigus parkavimą** sukuriamas `Mokejimas` su `Ar_apmoketa = false`; `Mokejimo_budas` = 1 (susieta kortelė), jei naudotojas turi `Mokejimo_tokenas`, kitaip 2 (PaySera). Kol automobilis turi neapmokėtą sesiją, naujo parkavimo su juo pradėti negalima. Pats apmokėjimas nerealizuotas (Kasparas).
-10. **Mok langas** parkavimo suvestinę gauna per maršruto `state` iš „Užbaigti parkavimą“ rezultato; atidarius tiesiogiai rodomi brūkšniai.
+9. **Užbaigus parkavimą** sukuriamas `Mokejimas` su `Ar_apmoketa = false`; `Mokejimo_budas` = 1 (susieta kortelė), jei naudotojas turi `Mokejimo_tokenas`, kitaip 2 (PaySera). Kol automobilis turi neapmokėtą sesiją, naujo parkavimo su juo pradėti negalima.
+10. **Mok langas** atidaromas `Mok?id=<id_Parkavimo_sesija>` ir sesiją gauna per `GET /api/parkavimas/{id}` (maršruto `state` iš „Užbaigti parkavimą“ – tik greitas kelias, kol užkraunama). Be `id` rodomi brūkšniai. Jau apmokėtai sesijai rodomas pranešimas, mokėjimo dalis paslepiama. Užbaigto, bet neapmokėto parkavimo `Laikm` lange rodoma nuoroda „Apmokėti“.
 11. **Rolės pakeitimas** (administratoriaus) įsigalioja naudotojui prisijungus iš naujo (rolė saugoma cookie). `GET /api/auth/me` rolę visada skaito iš DB.
 12. **Administratorius** paveldi aikštelės savininko langus; mato ir valdo tik savo aikšteles.
 13. **Aikštelė**: registruojant `Laisvu_vietu_skaicius` = `Vietu_skaicius` ir sukuriama užklausa „Laukiama“. Redaguojant vietų skaičius negali būti mažesnis už užimtų; laisvų vietų skaičius perskaičiuojamas. Šalinti galima tik kai aikštelėje nėra automobilių (laisvų = visų). Darbo pradžia turi būti ankstesnė už pabaigą.
@@ -239,3 +262,11 @@ Sprendimai, kurių ataskaita ar DB schema tiesiogiai neapibrėžia:
     - Formatas tikrinamas pagal failo turinį (JPG / PNG), daugiausia 10 MB. Nuotrauka išsaugoma `uploads/ivaziavimai/<data>_<laikas>.jpg|png` (tos pačios sekundės failams pridedama `_2`, `_3`). Nuotraukos per API neteikiamos (`UseStaticFiles` nėra) – jos saugomos tik įrašo istorijai; lange rodoma vietinė peržiūra.
     - Mygtukas „Naudoti pavyzdinę nuotrauką“ (kaip prototipe) sugeneruoja automobilio paveikslėlį su numeriu `LKA 123` ir jį tikrina tuo pačiu keliu.
 19. Visi laikai serveryje saugomi kaip vietinis serverio laikas be laiko zonos; laikmatis frontend'e koreguojamas pagal serverio laiką (`Serverio_laikas`).
+20. **Apmokėjimas (2.2.11, 2.2.12)** – `MokejimaiController` (`api/mokejimai`). Tikros išorinės sistemos jungiamos **tik bandomuoju režimu** (pinigai neimami): **PaySera Checkout** (naujasis API, projektas „Testavimo režime“) vienkartiniam mokėjimui, **Stripe** (test raktai) susietai kortelei ir automatiniam nuskaitymui – PaySera viešai neteikia kortelių išsaugojimo pakartotiniams nuskaitymams, todėl ataskaitos aktorių „Bankas“ realizuoja Stripe. Be raktų (žr. „Paleidimas → 4. Mokėjimai“) veikia imitaciniai `PaySera_sas` / `Banko_sas` langai. Integracija be SDK (REST per `HttpClient`), papildomų bibliotekų nėra. Mokėti galima tik savo užbaigtą ir neapmokėtą sesiją (svetima – 404, jau apmokėta – 400).
+    - Mokėjimo būdo vairuotojas nesirenka: kaip ataskaitos «extend» ryšiuose, jis nustatomas pagal tai, ar `Naudotojas.Mokejimo_tokenas` netuščias. `POST {id}/inicijuoti` būdą suderina su dabartine kortelės būsena (kortelė galėjo būti susieta / atsieta po užbaigimo) ir grąžina `Isorine`: `paysera` (su `Nuoroda` į paysera.com), `stripe`, `paysera_imitacija` arba `banko_imitacija`.
+    - **PaySera**: OAuth2 `client_credentials` žetonas (`ClientId` / `ClientSecret`, laikomas atmintyje iki galiojimo pabaigos) → `POST merchant-order/integration/v1/orders` (suma centais, `EUR`, `reference` = `<id_Mokejimas>-<unix laikas>`, grįžimo ir webhook adresai) → `POST checkout-payment-link/integration/v1/payment-links` (grąžina `payment_url`, į kurį nukreipiamas vairuotojas). PaySera užsakymo id saugomas `Transakcijos_id` (kol neapmokėta – tai tik nuoroda į užsakymą). Patvirtinimas: grįžus į `Mok` (`POST {id}/paysera/tikrinti` → `GET orders/{id}`, būsena `paid`) arba per webhook (`POST paysera/callback`, be prisijungimo; tikrinamas `X-Paysera-Signature` = HMAC-SHA256(kūnas, `ClientSecret`), būsena, suma ir `EUR`). `referrer` nesiunčiamas, todėl svetainės patvirtinimas nereikalingas.
+    - **Stripe**: kortelė susiejama per Stripe Checkout (`mode=setup`, `allowed_payment_method_types[]=card`) – kortelės duomenys į mūsų sistemą nepatenka; `Mokejimo_tokenas` = `cus_…|pm_…` (DB schema nekeičiama). Stripe siunčiamas tik naudotojo id (metadata), ne vardas ar el. paštas. Nuskaitymas – `PaymentIntent` su `off_session=true, confirm=true`, `Idempotency-Key` pagal mokėjimą ir kortelę (dvigubo nuskaitymo apsauga). `Transakcijos_id` = PaymentIntent id (`pi_…`). Seed tokenai (`tok_test_…`) nėra Stripe – su Stripe raktu kortelę reikia susieti iš naujo.
+    - Nesėkmingas mokėjimas (atšaukta, trūksta lėšų, kortelė atmesta) nieko nekeičia – mokėjimas lieka neapmokėtas („skola“), todėl tuo automobiliu naujo parkavimo pradėti negalima, kol nebus apmokėta (bandyti galima kartoti iš `Mok`).
+    - Imitacijos (be raktų): `POST {id}/paysera` / `POST {id}/bankas` su `{ Ar_apmoketa }`, `Transakcijos_id` = `PAYSERA-…` / `BANK-TX-…`. Kai tikra sistema sukonfigūruota, imitacinis `paysera` endpoint'as atmetamas, o `bankas` vykdo tikrą Stripe nuskaitymą.
+    - **Skolos**: paskyros peržiūros lange rodoma lentelė „Neapmokėti parkavimai“ (`GET api/mokejimai/skolos` – savo užbaigtos sesijos su `Ar_apmoketa != true`) su mygtuku „Sumokėti skolą“, kuris atidaro `Mok?id=…`. Jei skolų nėra, lentelė nerodoma.
+    - **Kortelės susiejimas** (ataskaitoje atskiro panaudojimo atvejo nėra, bet jo reikia sąlygai „susieta kortelė“) – paskyros peržiūros lange, komponentas `components/MokejimoKortele.jsx`: `GET/DELETE kortele`, `POST kortele/susieti`, `POST kortele/patvirtinti`. Be Stripe susiejama imitacinė kortelė `tok_demo_…`.

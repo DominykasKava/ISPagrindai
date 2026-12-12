@@ -42,7 +42,7 @@ export default function Laikm() {
     setKlaida('');
     try {
       const r = await api(`/parkavimas/${s.id_Parkavimo_sesija}/uzbaigti`, { method: 'POST' });
-      navigate('/Aktyvus_parkavimas/Mok', { state: r });
+      navigate('/Aktyvus_parkavimas/Mok?id=' + r.id_Parkavimo_sesija, { state: r });
     } catch (e) {
       setKlaida(e.message);
     }
@@ -72,7 +72,11 @@ export default function Laikm() {
 
       {s && (
         <>
-          {!s.Ar_aktyvi && <div className="alert alert-warning"><span className="icon">⚠</span><span>Šis parkavimas jau užbaigtas.</span></div>}
+          {!s.Ar_aktyvi && (
+            <div className="alert alert-warning"><span className="icon">⚠</span>
+              <span>Šis parkavimas jau užbaigtas.{s.Ar_apmoketa === false && <> <Link to={'/Aktyvus_parkavimas/Mok?id=' + s.id_Parkavimo_sesija} title="Atsiskaitymo langas">Apmokėti</Link></>}</span>
+            </div>
+          )}
           <section className="card" style={{ textAlign: 'center' }}>
             {s.Ar_aktyvi ? <span className="badge badge-ok">Aktyvus parkavimas</span> : <span className="badge badge-off">Užbaigtas parkavimas</span>}
             <div className="timer" aria-live="off">{hms(ms)}</div>
