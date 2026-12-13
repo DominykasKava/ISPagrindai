@@ -6,7 +6,7 @@ KTU ISP komandinis projektas. Darbinė sistema sukurta pagal GUI prototipą (`Pa
 |---|---|---|
 | Duomenų bazė | MySQL / MariaDB (XAMPP) | `database/` (`schema.sql`, `seed.sql`) |
 | Backend | ASP.NET Core Web API (.NET 8), EF Core + `Pomelo.EntityFrameworkCore.MySql`, `BCrypt.Net-Next`, `Tesseract` (numerių OCR) | `backend/Parktronikai.Api/` |
-| Frontend | React + Vite, `react-router-dom` (be UI bibliotekų) | `frontend/` |
+| Frontend | React + Vite, `react-router-dom`, `leaflet` (OpenStreetMap žemėlapis, be UI bibliotekų) | `frontend/` |
 | Prototipas (nekeičiamas, tik nuoroda) | statinis HTML | `Parktronikai/` |
 
 ---
@@ -105,7 +105,7 @@ Neatliktų funkcijų langai yra statiniai (išdėstymas kaip prototipe) ir rodo 
 | 2.2.5 Redaguoti paskyrą (su automobiliais) | `Pask_red` | Realizuota | Bendra dalis |
 | 2.2.6 Šalinti paskyrą | `Pask_sal` | Realizuota | Bendra dalis |
 | 2.2.7 Pasirinkti parkavimo zoną (iš sąrašo) | `Vair_pagr`, `Zon_info`, `Auto_pas` | Realizuota | Bendra dalis |
-| 2.2.7 Zonų žemėlapis vairuotojo lange | `Vair_pagr` (žemėlapio kortelė) | Neatlikta | Julius |
+| 2.2.7 Zonų žemėlapis vairuotojo lange | `Vair_pagr` (žemėlapio kortelė) | Realizuota | Julius |
 | 2.2.8 Atpažinti automobilio numerius ir duoti leidimą | `Ivaz_tikr` | Realizuota | Domas |
 | 2.2.9 Aktyvuoti laikmatį | `Zon_info`, `Laikm` | Realizuota | Bendra dalis |
 | 2.2.10 Užbaigti aktyvų parkavimą (sumos skaičiavimas, `Mokejimas` įrašas) | `Laikm`, `Mok` (suvestinė) | Realizuota | Bendra dalis |
@@ -116,14 +116,14 @@ Neatliktų funkcijų langai yra statiniai (išdėstymas kaip prototipe) ir rodo 
 | 2.2.15 Pašalinti aikštelę | `Aiks_sal` | Realizuota | Bendra dalis |
 | 2.2.16 Sekti laisvas parkavimo vietas | `Aiks_sav_pagr`, `Aiks_info` | Realizuota | Bendra dalis |
 | 2.2.17 Registruoti aikštelę | `Aiks_regist` | Realizuota | Bendra dalis |
-| 2.2.18 Peržiūrėti zonas (sąrašas) | `Zon_vald` | Realizuota (be žemėlapio) | Bendra dalis |
-| 2.2.19 Pridėti zoną (su koordinatėmis žemėlapyje) | `Zon_kur`, `Zon_prid_patv` | Neatlikta | Julius |
-| 2.2.20 Redaguoti zoną | `Zon_red`, `Zon_red_patv` | Neatlikta | Julius |
+| 2.2.18 Peržiūrėti zonas (sąrašas ir žemėlapis) | `Zon_vald`, `Vair_pagr` | Realizuota | Bendra dalis / Julius |
+| 2.2.19 Pridėti zoną (su koordinatėmis žemėlapyje) | `Zon_kur`, `Zon_prid_patv` | Realizuota | Julius |
+| 2.2.20 Redaguoti zoną | `Zon_red`, `Zon_red_patv` | Realizuota | Julius |
 | 2.2.21 Šalinti zoną | `Zon_sal` | Realizuota | Bendra dalis |
 | 2.2.22 Generuoti ataskaitas | `Atask_gen`, `Atask_perz` | Realizuota | Bendra dalis |
-| 2.2.23 Siųsti pranešimus | `Pran_siunt`, `Pran_perz` | Neatlikta | Gustas |
+| 2.2.23 Siųsti pranešimus (ir išsiųstų pranešimų peržiūra) | `Pran_siunt`, `Pran_perz` | Realizuota | Gustas |
 | 2.2.24 Kurti pranešimų šablonus (duomenys) | `Sabl_kur` | Realizuota | Bendra dalis |
-| 2.2.24 Šablono dizainas (estetiško šablono generavimas) | `Sabl_diz` | Neatlikta | Gustas |
+| 2.2.24 Šablono dizainas (estetiško šablono generavimas) | `Sabl_kur` → `Sabl_diz` | Realizuota | Gustas |
 | 2.2.25 Redaguoti pranešimų šablonus | `Sabl_red` | Realizuota | Bendra dalis |
 | 2.2.26 Šalinti pranešimų šablonus | `Sabl_sal` | Realizuota | Bendra dalis |
 | 2.2.27 Peržiūrėti užklausas (abiejų tipų) | `Uzkl_perz` | Realizuota | Bendra dalis |
@@ -153,6 +153,8 @@ backend/Parktronikai.Api/
   Controllers/                AuthController, PaskyraController, ZonosController, ParkavimasController,
                               AikstelesController, UzklausosController, NaudotojaiController,
                               SablonaiController, AtaskaitosController, IvaziavimaiController, MokejimaiController
+                              AikstelesController, UzklausosController, NaudotojaiController, PranesimaiController,
+                              SablonaiController, AtaskaitosController, IvaziavimaiController
   tessdata/eng.traineddata    Tesseract OCR modelis (tessdata_fast) – numerių atpažinimui
   uploads/ivaziavimai/        įkeltos įvažiavimų nuotraukos (sukuriama automatiškai, ne git'e)
 frontend/
@@ -241,7 +243,7 @@ Sprendimai, kurių ataskaita ar DB schema tiesiogiai neapibrėžia:
 2. **Naudotojo / paskyros šalinimas** ištrina visus susijusius duomenis: sesijų mokėjimus, sesijas, aikštelių ir automobilių užklausas, aikšteles, sukurtus šablonus. Savo paskyros pašalinti negalima, kol yra aktyvus parkavimas; reikia įvesti slaptažodį. Administratorius negali pašalinti savęs ir pakeisti savo rolės.
 3. **Automobilio pašalinimas iš paskyros** ištrina tik ryšį `Naudotojo_transporto_priemone`, ne patį `Transporto_priemone` įrašą (jis gali būti naudojamas sesijose ar kitų naudotojų). Automobilio su aktyviu parkavimu pašalinti negalima.
 4. **Pridedant automobilį**, kurio valstybinis numeris jau yra DB, susiejama su esamu įrašu (ryšys M:N), naujas nekuriamas.
-5. **Pranešimų šablonas**: prototipo laukų „Tema“ / „Turinys“ DB lentelėje `Pranesimo_sablonas` nėra, todėl naudojami `Pavadinimas`, `Tipas`, `Aprasymas`. `Fono_spalva` formoje neredaguojama (rodoma peržiūroje) – tai šablono dizaino dalis (Gustas). Šablono pavadinimas turi būti unikalus.
+5. **Pranešimų šablonas**: prototipo laukų „Tema“ / „Turinys“ DB lentelėje `Pranesimo_sablonas` nėra, todėl naudojami `Pavadinimas`, `Tipas`, `Aprasymas`. `Fono_spalva` redagavimo formoje neredaguojama (rodoma peržiūroje) – ją keičia šablono dizaino langas (žr. 20 p.). Šablono pavadinimas turi būti unikalus.
 6. **Automobilių užklausos būsena**: lentelė `Automobilio_registravimo_uzklausa` neturi `Busena` stulpelio, todėl sąraše būsena išvedama iš `Uzklausos_automobilis`: jei yra bent vienas laukiantis (arba automobilių nėra) – „Laukiama“, kitaip jei yra bent vienas patvirtintas – „Patvirtinta“, kitaip – „Atmesta“.
 7. **Patvirtinus / atmetus aikštelės užklausą** sukuriamas `Pranesimas` ir `Pranesimo_gavejas` aikštelės savininkui. Sprendimą galima priimti tik užklausai, kurios būsena „Laukiama“.
 8. **Parkavimo suma** = trukmė, suapvalinta **į viršų** iki zonos `Skaiciuojama_intervalas_min` (jei nenurodytas – 1 min.), mažiausiai vienas intervalas, × `Tarifas_val` / 60, suapvalinta iki centų. `Apmokestinimo_laikas` (apmokestinimo valandos) sumai **įtakos neturi** – jos tik rodomos zonos lange.
@@ -262,7 +264,22 @@ Sprendimai, kurių ataskaita ar DB schema tiesiogiai neapibrėžia:
     - Formatas tikrinamas pagal failo turinį (JPG / PNG), daugiausia 10 MB. Nuotrauka išsaugoma `uploads/ivaziavimai/<data>_<laikas>.jpg|png` (tos pačios sekundės failams pridedama `_2`, `_3`). Nuotraukos per API neteikiamos (`UseStaticFiles` nėra) – jos saugomos tik įrašo istorijai; lange rodoma vietinė peržiūra.
     - Mygtukas „Naudoti pavyzdinę nuotrauką“ (kaip prototipe) sugeneruoja automobilio paveikslėlį su numeriu `LKA 123` ir jį tikrina tuo pačiu keliu.
 19. Visi laikai serveryje saugomi kaip vietinis serverio laikas be laiko zonos; laikmatis frontend'e koreguojamas pagal serverio laiką (`Serverio_laikas`).
-20. **Apmokėjimas (2.2.11, 2.2.12)** – `MokejimaiController` (`api/mokejimai`). Tikros išorinės sistemos jungiamos **tik bandomuoju režimu** (pinigai neimami): **PaySera Checkout** (naujasis API, projektas „Testavimo režime“) vienkartiniam mokėjimui, **Stripe** (test raktai) susietai kortelei ir automatiniam nuskaitymui – PaySera viešai neteikia kortelių išsaugojimo pakartotiniams nuskaitymams, todėl ataskaitos aktorių „Bankas“ realizuoja Stripe. Be raktų (žr. „Paleidimas → 4. Mokėjimai“) veikia imitaciniai `PaySera_sas` / `Banko_sas` langai. Integracija be SDK (REST per `HttpClient`), papildomų bibliotekų nėra. Mokėti galima tik savo užbaigtą ir neapmokėtą sesiją (svetima – 404, jau apmokėta – 400).
+20. **Šablono kūrimas su dizainu** (2.2.24, kaip sekos diagramoje ir prototipe): `Sabl_kur` duomenis tik patikrina (`POST /api/sablonai/tikrinti` – privalomas ir unikalus pavadinimas) ir perduoda juos `Sabl_diz` (per maršruto `state`). Šablonas išsaugomas (`POST /api/sablonai` su `Fono_spalva`) tik `Sabl_diz` lange paspaudus „Patvirtinti šabloną“; grįžus iš dizaino lango įvesti duomenys atkuriami. Atidarius `Sabl_diz` tiesiogiai (be duomenų) siūloma grįžti į kūrimo langą.
+    - DB dizainui turi tik `Fono_spalva`, todėl **stiliai apibrėžti kode** (`SablonaiController.Stiliai` ir `Sabl_diz.jsx` `STILIAI`): Mėlynas `#D1ECF1`, Žalias `#D4EDDA`, Gintarinis `#FFF3CD`, Rausvas `#F8D7DA`, Paprastas `#FFFFFF`. Kitos reikšmės atmetamos. Prototipo 4 stiliams pridėtas „Rausvas“, nes jį naudoja `seed.sql` šablonas „Neapmokėtas parkavimas“.
+    - Numatytasis stilius parenkamas pagal `Tipas` („Priminimas“, „Įspėjimas“ – gintarinis, kiti – mėlynas). Peržiūroje (`Sabl_diz`, `Sabl_red`, `Pran_perz`) šablono antraštės fonas = `Fono_spalva`, antraštė – `Pavadinimas`, turinys – `Aprasymas`.
+    - Esamo šablono dizainą galima keisti `Sabl_diz?id=<id>` (nuoroda iš `Sabl_red` peržiūros) – `PUT /api/sablonai/{id}/dizainas`.
+21. **Pranešimų siuntimas** (2.2.23): `Pran_siunt` → `Pran_perz` (peržiūra) → „Patvirtinti siuntimą“ (`POST /api/pranesimai`). Pranešimas „siunčiamas“ sistemos viduje – sukuriamas `Pranesimas` ir po vieną `Pranesimo_gavejas` (`Perskaitytas` = false) kiekvienam gavėjui; el. paštu nesiunčiama.
+    - Pasirinkus šabloną, tema ir tekstas užpildomi šablono `Pavadinimas` ir `Aprasymas` (juos galima pakeisti); galima siųsti ir „Be šablono“. `Pranesimas` saugo galutinę temą ir tekstą, todėl pašalinus šabloną pranešimai lieka (FK `SET NULL`).
+    - Gavėjai: „Visi vairuotojai“ / „Aikštelių savininkai“ – `Gaveju_grupe` = rolės id, gavėjai – visi tos rolės naudotojai siuntimo metu; „Pasirinkti naudotojai“ – `Gaveju_grupe` = NULL, gavėjai – pažymėti naudotojai (bet kurios rolės, sąrašas iš `GET /api/naudotojai`).
+    - Validacija: tema ir tekstas privalomi, ne ilgesni nei 255 simboliai; grupėje turi būti bent vienas naudotojas arba pasirinktas bent vienas gavėjas; šablonas (jei nurodytas) turi egzistuoti. Klaida rodoma peržiūros lange, kaip prototipe.
+    - `Pran_perz` be parametrų rodo **išsiųstų pranešimų sąrašą** (gavėjų skaičius, kiek perskaitė), `Pran_perz?id=<id>` – pranešimo informaciją ir gavėjus su perskaitymo būsena (į sąrašą patenka ir automatiniai pranešimai apie aikštelių užklausas). Į sąrašą veda mygtukas „Išsiųsti pranešimai“ siuntimo lange (prototipe jo nėra).
+    - Naudotojo gautų pranešimų langas nerealizuotas – prototipe tokio lango nėra; perskaitymo būsena DB keičiama tik `seed.sql` duomenyse.
+22. **Zonų žemėlapis ir valdymas** (`Vair_pagr`, `Zon_vald`, `Zon_kur`, `Zon_prid_patv`, `Zon_red`, `Zon_red_patv`, 2.2.7 / 2.2.18–2.2.20):
+    - Žemėlapis realizuotas naudojant `leaflet` su nemokamais OpenStreetMap sluoksniais (`tile.openstreetmap.org`, be API rakto ir prisijungimo), veikia per visą ekraną po navigacijos juosta su suskleidžiamais overlay langais (sąrašas, kūrimas, redagavimas, apmokestinimo laikų ir zonos informacijos popupai), GPS vietos nustatymu ir gyvu serverio laikrodžiu (mokamo/nemokamo laiko būsena). Vairuotojas mato tik aktyvias zonas.
+    - Kadangi DB lentelė `Parkavimo_zona` neturi atskiro spalvos stulpelio, standartinės spalvos (Raudonoji, Geltonoji, Mėlynoji, Žalioji, Oranžinė) koduojamos `Zonos_pavadinimas` priešdėlyje (kaip `seed.sql`), o bet kuri kita pasirinkta spalva – `[#RRGGBB]` priešdėliu; sąsajoje rodoma spalvinė žymė ir švarus pavadinimas. Neaktyvios zonos administratoriui žymimos brūkšnine linija.
+    - Pridedant arba redaguojant zoną būtini bent 3 ribos taškai; taškus galima pridėti spaudžiant žemėlapyje, perkelti tempiant pele arba pašalinti dešiniuoju pelės klavišu (arba mygtukais „Atšaukti paskutinį tašką“ / „Išvalyti taškus“). Serveris tikrina, ar naujos / pakeistos zonos daugiakampis nesikerta su kitomis esamomis zonomis.
+    - Apmokestinimo laikų parinktis „Pirmadienis–Penktadienis“ formoje išskleidžiama į 5 `Apmokestinimo_laikas` įrašus (`Diena` 1–5). Redaguojant zoną esamos koordinatės ir apmokestinimo laikai ištrinami ir įrašomi iš naujo.
+23. **Apmokėjimas (2.2.11, 2.2.12)** – `MokejimaiController` (`api/mokejimai`). Tikros išorinės sistemos jungiamos **tik bandomuoju režimu** (pinigai neimami): **PaySera Checkout** (naujasis API, projektas „Testavimo režime“) vienkartiniam mokėjimui, **Stripe** (test raktai) susietai kortelei ir automatiniam nuskaitymui – PaySera viešai neteikia kortelių išsaugojimo pakartotiniams nuskaitymams, todėl ataskaitos aktorių „Bankas“ realizuoja Stripe. Be raktų (žr. „Paleidimas → 4. Mokėjimai“) veikia imitaciniai `PaySera_sas` / `Banko_sas` langai. Integracija be SDK (REST per `HttpClient`), papildomų bibliotekų nėra. Mokėti galima tik savo užbaigtą ir neapmokėtą sesiją (svetima – 404, jau apmokėta – 400).
     - Mokėjimo būdo vairuotojas nesirenka: kaip ataskaitos «extend» ryšiuose, jis nustatomas pagal tai, ar `Naudotojas.Mokejimo_tokenas` netuščias. `POST {id}/inicijuoti` būdą suderina su dabartine kortelės būsena (kortelė galėjo būti susieta / atsieta po užbaigimo) ir grąžina `Isorine`: `paysera` (su `Nuoroda` į paysera.com), `stripe`, `paysera_imitacija` arba `banko_imitacija`.
     - **PaySera**: OAuth2 `client_credentials` žetonas (`ClientId` / `ClientSecret`, laikomas atmintyje iki galiojimo pabaigos) → `POST merchant-order/integration/v1/orders` (suma centais, `EUR`, `reference` = `<id_Mokejimas>-<unix laikas>`, grįžimo ir webhook adresai) → `POST checkout-payment-link/integration/v1/payment-links` (grąžina `payment_url`, į kurį nukreipiamas vairuotojas). PaySera užsakymo id saugomas `Transakcijos_id` (kol neapmokėta – tai tik nuoroda į užsakymą). Patvirtinimas: grįžus į `Mok` (`POST {id}/paysera/tikrinti` → `GET orders/{id}`, būsena `paid`) arba per webhook (`POST paysera/callback`, be prisijungimo; tikrinamas `X-Paysera-Signature` = HMAC-SHA256(kūnas, `ClientSecret`), būsena, suma ir `EUR`). `referrer` nesiunčiamas, todėl svetainės patvirtinimas nereikalingas.
     - **Stripe**: kortelė susiejama per Stripe Checkout (`mode=setup`, `allowed_payment_method_types[]=card`) – kortelės duomenys į mūsų sistemą nepatenka; `Mokejimo_tokenas` = `cus_…|pm_…` (DB schema nekeičiama). Stripe siunčiamas tik naudotojo id (metadata), ne vardas ar el. paštas. Nuskaitymas – `PaymentIntent` su `off_session=true, confirm=true`, `Idempotency-Key` pagal mokėjimą ir kortelę (dvigubo nuskaitymo apsauga). `Transakcijos_id` = PaymentIntent id (`pi_…`). Seed tokenai (`tok_test_…`) nėra Stripe – su Stripe raktu kortelę reikia susieti iš naujo.

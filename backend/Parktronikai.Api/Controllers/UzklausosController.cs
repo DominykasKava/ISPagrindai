@@ -8,6 +8,8 @@ namespace Parktronikai.Api.Controllers;
 
 public record UzklausosSprendimas(bool Patvirtinti, string? Administratoriaus_komentaras);
 
+public record AutomobiliuSprendimas(bool Patvirtinti, string? Administratoriaus_komentaras, List<int>? Atmesti_automobiliai);
+
 // Administravimas: užklausų peržiūra ir aikštelių registravimo užklausų tvirtinimas.
 // Automobilių užklausų tvirtinimą realizuos Dominykas.
 [ApiController]
@@ -123,6 +125,62 @@ public class UzklausosController : ControllerBase
         await db.SaveChangesAsync();
 
         return Ok(new { message = d.Patvirtinti ? "Užklausa patvirtinta." : "Užklausa atmesta." });
+    }
+    
+    // Patvirtinti / atmesti automobilių registravimo užklausą.
+    // Patvirtinus: laukiantys automobiliai tampa leidžiami, sumažinamas laisvų vietų skaičius.
+    // Pasirinktinai galima atmesti kai kuriuos automobilius (Atmesti_automobiliai).
+    [HttpPost("automobiliai/{id:int}/sprendimas")]
+    public async Task<IActionResult> AutomobiliuSprendimasPost(int id, AutomobiliuSprendimas d)
+    {
+        var u = await db.Automobilio_registravimo_uzklausa.FindAsync(id);
+        if (u == null) return NotFound(new { message = "Užklausa nerasta." });
+
+        var laukiantys = await db.Uzklausos_automobilis
+            .Where(x => x.fk_Automobilio_registravimo_uzklausa == id && x.Busena == Busenos.Laukiama).ToListAsync();
+        if (laukiantys.Count == 0) return BadRequest(new { message = "Ši užklausa jau išnagrinėta." });
+
+        var komentaras = string.IsNullOrWhiteSpace(d.Administratoriaus_komentaras) ? null : d.Administratoriaus_komentaras.Trim();
+        if (komentaras?.Length > 255) return BadRequest(new { message = "Komentaras per ilgas (daugiausia 255 simboliai)." });
+
+        var aikstele = await db.Privati_aikstele.FindAsync(u.fk_Privati_aiksteleid_Privati_aikstele);
+        if (aikstele == null) return NotFound(new { message = "Aikštelė nerasta." });
+
+        var atmesti = d.Patvirtinti ? (d.Atmesti_automobiliai ?? new()) : laukiantys.Select(x => x.id_Uzklausos_automobilis).ToList();
+        var tvirtinami = laukiantys.Where(x => !atmesti.Contains(x.id_Uzklausos_automobilis)).ToList();
+
+        if (tvirtinami.Count > 0)
+        {
+            var laisvos = aikstele.Laisvu_vietu_skaicius ?? aikstele.Vietu_skaicius;
+            if (laisvos < tvirtinami.Count)
+                return BadRequest(new { message = $"Nepakanka laisvų vietų: reikia {tvirtinami.Count}, yra {laisvos}." });
+            aikstele.Laisvu_vietu_skaicius = laisvos - tvirtinami.Count;
+        }
+
+        foreach (var a in laukiantys)
+            a.Busena = tvirtinami.Contains(a) ? Busenos.Patvirtinta : Busenos.Atmesta;
+        u.Administratoriaus_komentaras = komentaras;
+
+        // Pranešimas savininkui
+        var p = new Pranesimas
+        {
+            Tema = tvirtinami.Count > 0 ? "Automobilių registravimo užklausa patvirtinta" : "Automobilių registravimo užklausa atmesta",
+            Tekstas = $"Aikštelė „{aikstele.Pavadinimas}“: patvirtinta automobilių – {tvirtinami.Count}, atmesta – {laukiantys.Count - tvirtinami.Count}."
+                      + (komentaras != null ? " Komentaras: " + komentaras : ""),
+            Issiuntimo_data = Pagalba.Siandien()
+        };
+        if (p.Tekstas.Length > 255) p.Tekstas = p.Tekstas[..255];
+        db.Pranesimas.Add(p);
+        await db.SaveChangesAsync();
+        db.Pranesimo_gavejas.Add(new Pranesimo_gavejas
+        {
+            Perskaitytas = false,
+            fk_Pranesimasid_Pranesimas = p.id_Pranesimas,
+            fk_Naudotojasid_Naudotojas = u.fk_Naudotojasid_Naudotojas
+        });
+        await db.SaveChangesAsync();
+
+        return Ok(new { message = tvirtinami.Count > 0 ? "Užklausa patvirtinta." : "Užklausa atmesta." });
     }
 
     // Automobilių užklausos būsena: kol yra laukiančių automobilių – Laukiama, kitaip Patvirtinta (jei bent vienas patvirtintas) arba Atmesta
