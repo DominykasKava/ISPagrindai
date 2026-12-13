@@ -43,13 +43,6 @@ export function trukme(min) {
   return h > 0 ? `${h} val. ${m} min.` : `${m} min.`;
 }
 
-// Parkavimo suma (kaip backend'e): trukmė suapvalinama aukštyn iki zonos intervalo × tarifas / 60
-export function suma(ms, tarifas, intervalas) {
-  const iv = intervalas > 0 ? intervalas : 1;
-  const intervalai = Math.max(1, Math.ceil(ms / 60000 / iv));
-  return Math.round(intervalai * iv * tarifas / 60 * 100) / 100;
-}
-
 const DIENOS_TRUMP = { 1: 'I', 2: 'II', 3: 'III', 4: 'IV', 5: 'V', 6: 'VI', 7: 'VII' };
 
 // Parkavimo zonų spalvos (išvedamos iš pavadinimo priešdėlio, nekeičiant DB schemos)

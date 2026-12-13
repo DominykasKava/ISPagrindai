@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../../api.js';
-import { hms, laikas, money, suma } from '../../utils.js';
+import { hms, laikas, money } from '../../utils.js';
 import { BackLink } from '../../components/Navigacija.jsx';
 import { Klaida } from '../../components/Forma.jsx';
 
@@ -37,6 +37,19 @@ export default function Laikm() {
     const t = setInterval(() => setDabar(Date.now()), 1000);
     return () => clearInterval(t);
   }, []);
+
+  // Preliminarią sumą (pagal zonos tarifą ir apmokestinimo laikus) skaičiuoja serveris – atnaujinama periodiškai
+  const sesijosId = s?.Ar_aktyvi ? s.id_Parkavimo_sesija : null;
+  useEffect(() => {
+    if (!sesijosId) return;
+    const t = setInterval(() => {
+      api('/parkavimas/' + sesijosId).then((d) => {
+        setPoslinkis(new Date(d.Serverio_laikas).getTime() - Date.now());
+        setS(d);
+      }).catch(() => {});
+    }, 15000);
+    return () => clearInterval(t);
+  }, [sesijosId]);
 
   async function uzbaigti() {
     setKlaida('');
@@ -82,8 +95,9 @@ export default function Laikm() {
             <div className="timer" aria-live="off">{hms(ms)}</div>
             <p className="muted">
               {s.Ar_aktyvi ? 'Preliminari suma: ' : 'Suma: '}
-              <strong>{money(s.Ar_aktyvi ? suma(ms, s.Tarifas_val, s.Skaiciuojama_intervalas_min) : s.Mokejimo_suma)}</strong>
+              <strong>{money(s.Ar_aktyvi ? s.Preliminari_suma : s.Mokejimo_suma)}</strong>
             </p>
+            {s.Ar_aktyvi && <p className="hint">Mokestis skaičiuojamas tik zonos apmokestinimo laiku.</p>}
           </section>
 
           <section className="card">

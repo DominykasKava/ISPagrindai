@@ -143,7 +143,9 @@ export default function Mok() {
       {apmoketa && (
         <div className="alert alert-success"><span className="icon">✓</span>
           <span>
-            {rezultatas === 'ok' ? 'Sumokėta sėkmingai. ' + (state.tekstas || '') : 'Šis parkavimas jau apmokėtas.'}{' '}
+            {rezultatas === 'ok' ? 'Sumokėta sėkmingai. ' + (state.tekstas || '')
+              : s.Mokejimo_suma === 0 ? 'Parkuota tik nemokamu zonos laiku – mokėti nereikia.'
+              : 'Šis parkavimas jau apmokėtas.'}{' '}
             <Link to="/Klientu_dalis/Vair_pagr" title="Vairuotojo pagrindinis langas">Grįžti į pagrindinį langą</Link>
           </span>
         </div>
