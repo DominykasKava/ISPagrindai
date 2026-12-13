@@ -13,12 +13,23 @@ export default function Pask_perz() {
   const [klaida, setKlaida] = useState('');
   const [aktyvi, setAktyvi] = useState(false);
   const [skolos, setSkolos] = useState([]);
+  const [pranesimai, setPranesimai] = useState([]);
 
   useEffect(() => {
     api('/paskyra').then(setP).catch((e) => setKlaida(e.message));
     // Neapmokėti parkavimai – rodomi tik jei yra
     api('/mokejimai/skolos').then(setSkolos).catch(() => setSkolos([]));
+    // Gauti pranešimai (pvz. apie aikštelės / automobilių užklausos sprendimą – 2.2.28)
+    api('/paskyra/pranesimai').then(setPranesimai).catch(() => setPranesimai([]));
   }, []);
+
+  function perskaityti(id) {
+    api(`/paskyra/pranesimai/${id}/perskaitytas`, { method: 'POST' })
+      .then(() => api('/paskyra/pranesimai').then(setPranesimai))
+      .catch((e) => setKlaida(e.message));
+  }
+
+  const neperskaityti = pranesimai.filter((x) => !x.Perskaitytas).length;
 
   // Šalinti paskyrą (2.2.6): pirmiausia tikrinama, ar nėra aktyvaus parkavimo
   function salinti(e) {
@@ -108,6 +119,30 @@ export default function Pask_perz() {
               </div>
             </section>
           </div>
+
+          <section className="card">
+            <h2>Pranešimai{neperskaityti > 0 && <> <span className="badge badge-warn">{neperskaityti} neperskaityti</span></>}</h2>
+            <div className="table-wrap">
+              <table className="table">
+                <thead><tr><th>Data</th><th>Tema</th><th>Tekstas</th><th>Būsena</th></tr></thead>
+                <tbody>
+                  {pranesimai.map((x) => (
+                    <tr key={x.id_Pranesimo_gavejas} style={x.Perskaitytas ? undefined : { fontWeight: 600 }}>
+                      <td>{x.Issiuntimo_data}</td>
+                      <td>{x.Tema}</td>
+                      <td>{x.Tekstas}</td>
+                      <td>
+                        {x.Perskaitytas
+                          ? <span className="badge badge-off">Perskaitytas</span>
+                          : <button type="button" className="btn btn-secondary btn-sm" onClick={() => perskaityti(x.id_Pranesimo_gavejas)}>Pažymėti perskaitytu</button>}
+                      </td>
+                    </tr>
+                  ))}
+                  {pranesimai.length === 0 && <tr><td colSpan={4} className="muted">Pranešimų nėra.</td></tr>}
+                </tbody>
+              </table>
+            </div>
+          </section>
 
           <div className="form-actions">
             <Link className="btn btn-primary" to="/Klientu_dalis/Pask_red" title="Paskyros redagavimo langas">Redaguoti</Link>

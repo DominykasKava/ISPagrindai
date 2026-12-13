@@ -85,14 +85,16 @@ public class PaskyraController : ControllerBase
         {
             var a = naujiAuto[i];
             var key = $"Automobiliai[{i}].Valstybinis_numeris";
-            var nr = (a.Valstybinis_numeris ?? "").Trim().ToUpper();
-            if (nr == "") { errors[key] = "Įveskite valstybinį numerį."; continue; }
-            if (!matyti.Add(nr)) { errors[key] = "Numeris kartojasi."; continue; }
+            var raktas = Numeriai.Raktas(a.Valstybinis_numeris);
+            if (raktas == "") { errors[key] = "Įveskite valstybinį numerį."; continue; }
+            if (!Numeriai.Tinkamas(raktas)) { errors[key] = Numeriai.FormatoKlaida; continue; }
+            if (!matyti.Add(raktas)) { errors[key] = "Numeris kartojasi."; continue; }
             if (a.id_Transporto_priemone is int tid)
             {
                 if (!dabartiniai.Contains(tid)) { errors[key] = "Automobilis nepriklauso jūsų paskyrai."; continue; }
                 // Pakeistas numeris negali sutapti su kitu sistemoje esančiu automobiliu
-                if (await db.Transporto_priemone.AnyAsync(t => t.Valstybinis_numeris == nr && t.id_Transporto_priemone != tid))
+                if (await db.Transporto_priemone.AnyAsync(t => t.Valstybinis_numeris.Replace(" ", "").Replace("-", "") == raktas
+                        && t.id_Transporto_priemone != tid))
                     errors[key] = "Automobilis tokiu numeriu jau registruotas sistemoje.";
             }
         }
@@ -120,26 +122,35 @@ public class PaskyraController : ControllerBase
 
         foreach (var a in naujiAuto)
         {
-            var nr = a.Valstybinis_numeris!.Trim().ToUpper();
+            var raktas = Numeriai.Raktas(a.Valstybinis_numeris);
             Transporto_priemone? tp;
             if (a.id_Transporto_priemone is int tid)
+            {
+                // Savo paskyros automobilis – atnaujinami visi duomenys
                 tp = await db.Transporto_priemone.FindAsync(tid);
+                if (tp == null) continue;
+                tp.Valstybinis_numeris = Numeriai.Formatuoti(raktas);
+                tp.Marke = Tuscias(a.Marke);
+                tp.Modelis = Tuscias(a.Modelis);
+                tp.Transporto_priemones_tipas = Tuscias(a.Transporto_priemones_tipas);
+                tp.Kuro_tipas = Tuscias(a.Kuro_tipas);
+            }
             else
             {
-                // Naujas automobilis: jei toks numeris jau yra – susiejama su esamu (ryšys daug su daug)
-                tp = await db.Transporto_priemone.FirstOrDefaultAsync(t => t.Valstybinis_numeris == nr);
+                // Naujas automobilis: jei toks numeris jau yra – susiejama su esamu (ryšys daug su daug).
+                // Esamo automobilio duomenys nekeičiami (jie priklauso ir kitiems savininkams) – užpildomi tik tušti laukai.
+                tp = await db.Transporto_priemone
+                    .FirstOrDefaultAsync(t => t.Valstybinis_numeris.Replace(" ", "").Replace("-", "") == raktas);
                 if (tp == null)
                 {
-                    tp = new Transporto_priemone();
+                    tp = new Transporto_priemone { Valstybinis_numeris = Numeriai.Formatuoti(raktas) };
                     db.Transporto_priemone.Add(tp);
                 }
+                tp.Marke ??= Tuscias(a.Marke);
+                tp.Modelis ??= Tuscias(a.Modelis);
+                tp.Transporto_priemones_tipas ??= Tuscias(a.Transporto_priemones_tipas);
+                tp.Kuro_tipas ??= Tuscias(a.Kuro_tipas);
             }
-            if (tp == null) continue;
-            tp.Valstybinis_numeris = nr;
-            tp.Marke = Tuscias(a.Marke);
-            tp.Modelis = Tuscias(a.Modelis);
-            tp.Transporto_priemones_tipas = Tuscias(a.Transporto_priemones_tipas);
-            tp.Kuro_tipas = Tuscias(a.Kuro_tipas);
             await db.SaveChangesAsync();
 
             if (!await db.Naudotojo_transporto_priemone.AnyAsync(x => x.fk_Naudotojasid_Naudotojas == id
@@ -153,7 +164,7 @@ public class PaskyraController : ControllerBase
             }
         }
         await db.SaveChangesAsync();
-        return Ok(new { message = "Paskyros duomenys sėkmingai atnaujinti." });
+        return Ok(new { message = "Paskyros duomenys sėkmingai atnaujinti." + (keicia ? " Slaptažodis pakeistas." : "") });
     }
 
     // Šalinti paskyrą (2.2.6)
@@ -172,6 +183,34 @@ public class PaskyraController : ControllerBase
         await db.TrintiNaudotojaAsync(id);
         await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
         return Ok(new { message = "Paskyra pašalinta." });
+    }
+
+    // Gauti pranešimai (pvz. aikštelės savininkui apie užklausos sprendimą – 2.2.28, administratoriaus pranešimai – 2.2.23)
+    [HttpGet("pranesimai")]
+    public async Task<IActionResult> Pranesimai()
+    {
+        var id = User.NaudotojoId();
+        return Ok(await (from g in db.Pranesimo_gavejas
+                         join p in db.Pranesimas on g.fk_Pranesimasid_Pranesimas equals p.id_Pranesimas
+                         where g.fk_Naudotojasid_Naudotojas == id
+                         orderby p.Issiuntimo_data descending, p.id_Pranesimas descending
+                         select new { g.id_Pranesimo_gavejas, p.Tema, p.Tekstas, p.Issiuntimo_data, g.Perskaitytas, g.Perskaitymo_data })
+                        .ToListAsync());
+    }
+
+    // Pažymėti savo pranešimą perskaitytu
+    [HttpPost("pranesimai/{id:int}/perskaitytas")]
+    public async Task<IActionResult> Perskaitytas(int id)
+    {
+        var g = await db.Pranesimo_gavejas.FirstOrDefaultAsync(x => x.id_Pranesimo_gavejas == id && x.fk_Naudotojasid_Naudotojas == User.NaudotojoId());
+        if (g == null) return NotFound(new { message = "Pranešimas nerastas." });
+        if (g.Perskaitytas != true)
+        {
+            g.Perskaitytas = true;
+            g.Perskaitymo_data = Pagalba.Siandien();
+            await db.SaveChangesAsync();
+        }
+        return Ok(new { message = "Pranešimas pažymėtas perskaitytu." });
     }
 
     private Task<List<Transporto_priemone>> Automobiliai(int naudotojoId) =>

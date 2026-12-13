@@ -122,6 +122,12 @@ export default function Pask_red() {
             {laukas('Naujas_slaptazodis', 'p-new', 'Naujas slaptažodis', 'password')}
             {laukas('Naujas_slaptazodis2', 'p-new2', 'Pakartokite naują slaptažodį', 'password')}
           </div>
+          {/* 2.2.5, 6 žingsnis: įvedus dabartinį ir naują slaptažodžius pranešama, kad slaptažodis keičiamas */}
+          {f.Dabartinis_slaptazodis && f.Naujas_slaptazodis && (
+            <div className="alert alert-info" style={{ marginTop: 12 }}><span className="icon">ℹ</span>
+              <span>Keičiamas paskyros slaptažodis – naujas slaptažodis įsigalios išsaugojus pakeitimus.</span>
+            </div>
+          )}
         </details>
 
         <div className="form-actions">

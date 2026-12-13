@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../../api.js';
 import { hms, laikas, money } from '../../utils.js';
@@ -81,6 +81,16 @@ export default function Mok() {
     setSiunciama(false);
   }
 
+  // 2.2.10 → 2.2.12: ką tik užbaigus parkavimą, kai su paskyra susieta kortelė, sistema pati pradeda
+  // sumos nuskaitymą (vairuotojui nieko spausti nereikia). Mygtukas lieka pakartotiniam bandymui.
+  const automatinis = useRef(state?.automatinis === true);
+  useEffect(() => {
+    if (!automatinis.current || !s || s.Ar_aktyvi || s.Ar_apmoketa !== false || s.Mokejimo_budas !== KORTELE) return;
+    automatinis.current = false;
+    apmoketi();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [s]);
+
   const trukme = s?.Pabaiga ? new Date(s.Pabaiga).getTime() - new Date(s.Pradzia).getTime() : null;
   const apmoketa = s?.Ar_apmoketa === true;
 
@@ -135,7 +145,10 @@ export default function Mok() {
             Mokėjimai vykdomi bandomuoju režimu – pinigai nenuskaitomi.
           </p>
           <div className="form-actions">
-            <button type="button" className="btn btn-primary" onClick={apmoketi} disabled={siunciama}>Apmokėti</button>
+            <button type="button" className="btn btn-primary" onClick={apmoketi} disabled={siunciama}>
+              {siunciama && s.Mokejimo_budas === KORTELE ? 'Nuskaitoma nuo kortelės…'
+                : s.Mokejimo_budas === KORTELE ? 'Nuskaityti nuo kortelės dar kartą' : 'Apmokėti'}
+            </button>
           </div>
         </section>
       )}
@@ -143,7 +156,9 @@ export default function Mok() {
       {apmoketa && (
         <div className="alert alert-success"><span className="icon">✓</span>
           <span>
-            {rezultatas === 'ok' ? 'Sumokėta sėkmingai. ' + (state.tekstas || '') : 'Šis parkavimas jau apmokėtas.'}{' '}
+            {rezultatas === 'ok' ? 'Sumokėta sėkmingai. ' + (state.tekstas || '')
+              : s.Mokejimo_suma === 0 ? 'Parkuota tik nemokamu zonos laiku – mokėti nereikia.'
+              : 'Šis parkavimas jau apmokėtas.'}{' '}
             <Link to="/Klientu_dalis/Vair_pagr" title="Vairuotojo pagrindinis langas">Grįžti į pagrindinį langą</Link>
           </span>
         </div>

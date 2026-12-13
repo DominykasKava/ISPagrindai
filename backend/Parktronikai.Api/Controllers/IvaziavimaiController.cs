@@ -111,8 +111,8 @@ public class IvaziavimaiController : ControllerBase
         var numeris = Normalizuoti(d.Valstybinis_numeris);
         if (numeris.Length == 0)
             return BadRequest(new { message = "Įveskite valstybinį numerį.", errors = new Dictionary<string, string> { ["Valstybinis_numeris"] = "Šis laukas privalomas." } });
-        if (!Regex.IsMatch(numeris, "^[A-Z0-9]{2,10}$"))
-            return BadRequest(new { message = "Neteisingas valstybinis numeris.", errors = new Dictionary<string, string> { ["Valstybinis_numeris"] = "Numerį gali sudaryti tik lotyniškos raidės ir skaitmenys (2–10 simbolių)." } });
+        if (!Numeriai.Tinkamas(numeris))
+            return BadRequest(new { message = "Neteisingas valstybinis numeris.", errors = new Dictionary<string, string> { ["Valstybinis_numeris"] = Numeriai.FormatoKlaida } });
 
         var aikstele = await db.Privati_aikstele.FindAsync(a.Aikstele);
         if (aikstele == null) return NotFound(new { message = "Aikštelė nerasta." });
@@ -195,12 +195,10 @@ public class IvaziavimaiController : ControllerBase
     }
 
     // "lka-123 " -> "LKA123"
-    private static string Normalizuoti(string? s) =>
-        Regex.Replace((s ?? "").ToUpperInvariant(), @"[\s\-]", "");
+    private static string Normalizuoti(string? s) => Numeriai.Raktas(s);
 
     // "LKA123" -> "LKA 123" (Lietuvos numerio formatas, kaip DB)
-    private static string Formatuoti(string n) =>
-        Regex.IsMatch(n, "^[A-Z]{3}[0-9]{3}$") ? n[..3] + " " + n[3..] : n;
+    private static string Formatuoti(string n) => Numeriai.Formatuoti(n);
 
     // ---- Numerio atpažinimas (Tesseract OCR, veikia lokaliai) ----
 

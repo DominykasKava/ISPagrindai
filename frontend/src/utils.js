@@ -43,13 +43,6 @@ export function trukme(min) {
   return h > 0 ? `${h} val. ${m} min.` : `${m} min.`;
 }
 
-// Parkavimo suma (kaip backend'e): trukmė suapvalinama aukštyn iki zonos intervalo × tarifas / 60
-export function suma(ms, tarifas, intervalas) {
-  const iv = intervalas > 0 ? intervalas : 1;
-  const intervalai = Math.max(1, Math.ceil(ms / 60000 / iv));
-  return Math.round(intervalai * iv * tarifas / 60 * 100) / 100;
-}
-
 const DIENOS_TRUMP = { 1: 'I', 2: 'II', 3: 'III', 4: 'IV', 5: 'V', 6: 'VI', 7: 'VII' };
 
 // Parkavimo zonų spalvos (išvedamos iš pavadinimo priešdėlio, nekeičiant DB schemos)
@@ -174,30 +167,11 @@ export function laikuSantrauka(laikai) {
     .join(', ');
 }
 
-// Formos duomenų validacija ir paruošimas API užklausai (Zon_kur, Zon_red)
+// Zonos formos duomenys -> API užklausos kūnas (Zon_kur, Zon_red). Duomenis ir ribų persidengimą
+// tikrina serveris patvirtinus (2.2.19, 13 žingsnis; 2.2.20, 14 žingsnis).
 export function paruostiZonosDuomenis(f, taskai, laikai) {
-  const errors = {};
-  if (!f.Zonos_pavadinimas || !f.Zonos_pavadinimas.trim()) errors.Zonos_pavadinimas = 'Šis laukas privalomas.';
-  const tarifas = skaicius(f.Tarifas_val);
-  if (tarifas === null || Number.isNaN(tarifas)) errors.Tarifas_val = 'Šis laukas privalomas.';
-  else if (tarifas <= 0) errors.Tarifas_val = 'Tarifas turi būti didesnis už 0.';
-
-  const intervalas = skaicius(f.Skaiciuojama_intervalas_min);
-  if (intervalas !== null && (Number.isNaN(intervalas) || intervalas < 1))
-    errors.Skaiciuojama_intervalas_min = 'Skaičiuojamas intervalas turi būti bent 1 min.';
-
-  if (!taskai || taskai.length < 3) errors.Koordinates = 'Pažymėkite bent 3 zonos ribos taškus žemėlapyje.';
-
   const apmokestinimoLaikai = [];
   for (const r of laikai || []) {
-    if (!r.Pradzios_laikas || !r.Pabaigos_laikas) {
-      errors.Apmokestinimo_laikai = 'Nurodykite apmokestinimo pradžios ir pabaigos laiką.';
-      break;
-    }
-    if (r.Pradzios_laikas >= r.Pabaigos_laikas) {
-      errors.Apmokestinimo_laikai = 'Apmokestinimo pradžios laikas turi būti ankstesnis už pabaigos laiką.';
-      break;
-    }
     const dienos = r.Diena === '1-5' ? [1, 2, 3, 4, 5] : [Number(r.Diena)];
     for (const d of dienos) {
       apmokestinimoLaikai.push({
@@ -209,16 +183,13 @@ export function paruostiZonosDuomenis(f, taskai, laikai) {
   }
 
   return {
-    errors,
-    duomenys: {
-      Zonos_pavadinimas: sujungtiZonosPavadinima(f.Spalva, f.Zonos_pavadinimas),
-      Adresas: f.Adresas?.trim() || null,
-      Tarifas_val: tarifas,
-      Skaiciuojama_intervalas_min: intervalas,
-      Mokejimo_gavejas: f.Mokejimo_gavejas?.trim() || null,
-      Ar_aktyvi: Boolean(f.Ar_aktyvi),
-      Koordinates: taskai.map((t) => ({ Platuma: t.Platuma, Ilguma: t.Ilguma })),
-      Apmokestinimo_laikai: apmokestinimoLaikai
-    }
+    Zonos_pavadinimas: sujungtiZonosPavadinima(f.Spalva, f.Zonos_pavadinimas),
+    Adresas: f.Adresas?.trim() || null,
+    Tarifas_val: skaicius(f.Tarifas_val),
+    Skaiciuojama_intervalas_min: skaicius(f.Skaiciuojama_intervalas_min),
+    Mokejimo_gavejas: f.Mokejimo_gavejas?.trim() || null,
+    Ar_aktyvi: Boolean(f.Ar_aktyvi),
+    Koordinates: (taskai || []).map((t) => ({ Platuma: t.Platuma, Ilguma: t.Ilguma })),
+    Apmokestinimo_laikai: apmokestinimoLaikai
   };
 }

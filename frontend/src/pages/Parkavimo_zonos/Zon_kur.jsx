@@ -1,6 +1,6 @@
-import Zon_vald from './Zon_vald.jsx';
+import ZonosDuomenuForma from '../../components/ZonosDuomenuForma.jsx';
 
-// Zonos duomenų įvedimo langas (2.2.19) – pilno ekrano žemėlapis kūrimo režimu
+// Zonos duomenų įvedimo langas (2.2.19): atidaromas iš zonų valdymo lango užbaigus zonos ribų žymėjimą
 export default function Zon_kur() {
-  return <Zon_vald pradinisRezimas="kurti" />;
+  return <ZonosDuomenuForma rezimas="kurti" />;
 }

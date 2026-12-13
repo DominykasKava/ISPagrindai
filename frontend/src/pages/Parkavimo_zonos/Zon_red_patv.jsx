@@ -16,6 +16,7 @@ export default function Zon_red_patv() {
   const forma = state?.forma;
   const info = duomenys ? zonosSpalvaIrPavadinimas(duomenys) : null;
   const [klaida, setKlaida] = useState('');
+  const [errors, setErrors] = useState({});
   const [siunciama, setSiunciama] = useState(false);
 
   async function patvirtinti(e) {
@@ -28,13 +29,14 @@ export default function Zon_red_patv() {
       navigate('/Parkavimo_zonos/Zon_vald', { replace: true, state: { sekme: 'Zona sėkmingai atnaujinta.' } });
     } catch (err) {
       setKlaida(err.message);
+      setErrors(err.errors || {});
       setSiunciama(false);
     }
   }
 
   function atsaukti(e) {
     e.preventDefault();
-    navigate(atgal, { replace: true, state: forma ? { forma } : undefined });
+    navigate(atgal, { replace: true, state: forma ? { forma, errors } : undefined });
   }
 
   return (
@@ -47,7 +49,13 @@ export default function Zon_red_patv() {
           </div>
         </div>
         <div className="dialog-body">
+          {/* Netinkami duomenys arba zona kertasi su esama – klaidos pranešimas su netinkamais duomenimis */}
           <Klaida>{klaida}</Klaida>
+          {Object.keys(errors).length > 0 && (
+            <ul className="field-error" style={{ marginTop: 0 }}>
+              {[...new Set(Object.values(errors))].map((t) => <li key={t}>{t}</li>)}
+            </ul>
+          )}
           {duomenys ? (
             <>
               <p>Ar patvirtinate zonos <strong>„{info.pavadinimas}“</strong> pakeitimus?</p>
@@ -67,7 +75,7 @@ export default function Zon_red_patv() {
           )}
         </div>
         <div className="dialog-actions">
-          <a className="btn btn-secondary" href={atgal} onClick={atsaukti}>Atšaukti</a>
+          <a className="btn btn-secondary" href={atgal} onClick={atsaukti}>{klaida ? 'Grįžti ir taisyti' : 'Atšaukti'}</a>
           <button className="btn btn-primary" type="submit" disabled={!duomenys || !id || siunciama}>
             {siunciama ? 'Saugoma…' : 'Patvirtinti pakeitimus'}
           </button>

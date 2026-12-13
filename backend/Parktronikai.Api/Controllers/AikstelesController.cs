@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Parktronikai.Api.Data;
 using Parktronikai.Api.Models;
-using System.Text.RegularExpressions;
 
 namespace Parktronikai.Api.Controllers;
 
@@ -14,8 +13,7 @@ public record AikstelesDuomenys(
 public record AutomobiliuUzklausosDuomenys(List<string>? Numeriai, DateOnly? Galioja_iki);
 
 // Privačios parkavimo vietos (aikštelės savininkas; administratorius paveldi savininko galimybes).
-// Visi veiksmai – tik su prisijungusio naudotojo aikštelėmis.
-// Automobilių užklausų siuntimą realizuos Dominykas, numerių atpažinimą – Domas.
+// Visi veiksmai – tik su prisijungusio naudotojo aikštelėmis; čia ir automobilių registravimo užklausos siuntimas (2.2.13).
 [ApiController]
 [Route("api/aiksteles")]
 [Authorize(Roles = Roles.SavininkasVardas + "," + Roles.AdministratoriusVardas)]
@@ -161,30 +159,32 @@ public class AikstelesController : ControllerBase
         if (galima <= 0)
             return BadRequest(new { message = "Aikštelė pilna – registruoti negalima." });
 
-        // Numerių sutvarkymas: be tarpų/brūkšnelių, didžiosios raidės, be dublikatų
-        var numeriai = (d.Numeriai ?? new())
-            .Select(n => Regex.Replace(n ?? "", @"[\s-]", "").ToUpperInvariant())
+        // Numerių sutvarkymas: raktas be tarpų/brūkšnelių (lyginimui), be dublikatų
+        var raktai = (d.Numeriai ?? new())
+            .Select(Numeriai.Raktas)
             .Where(n => n.Length > 0).Distinct().ToList();
 
         var errors = new Dictionary<string, string>();
-        if (numeriai.Count == 0) errors["Numeriai"] = "Įveskite bent vieną numerį.";
+        if (raktai.Count == 0) errors["Numeriai"] = "Įveskite bent vieną numerį.";
         else
         {
-            var blogi = numeriai.Where(n => !Regex.IsMatch(n, "^[A-Z0-9]{1,8}$")).ToList();
-            if (blogi.Count > 0) errors["Numeriai"] = "Neteisingas numerių formatas: " + string.Join(", ", blogi);
+            var blogi = raktai.Where(n => !Numeriai.Tinkamas(n)).ToList();
+            if (blogi.Count > 0) errors["Numeriai"] = "Neteisingas numerių formatas: " + string.Join(", ", blogi) + ". " + Numeriai.FormatoKlaida;
         }
+        if (d.Galioja_iki is DateOnly galioja && galioja < Pagalba.Siandien())
+            errors["Galioja_iki"] = "Leidimo galiojimo data negali būti praeityje.";
         if (errors.Count > 0) return BadRequest(new { message = "Įvesti duomenys netinkami.", errors });
 
-        // Jau užregistruoti arba laukiantys patvirtinimo šioje aikštelėje
-        var jauYra = await (from ua in db.Uzklausos_automobilis
-                            join u in db.Automobilio_registravimo_uzklausa
-                                on ua.fk_Automobilio_registravimo_uzklausa equals u.id_Automobilio_registravimo_uzklausa
-                            where u.fk_Privati_aiksteleid_Privati_aikstele == id
-                                  && numeriai.Contains(ua.Valstybinis_numeris)
-                                  && (ua.Busena == Busenos.Laukiama || ua.Busena == Busenos.Patvirtinta)
-                            select ua.Valstybinis_numeris).Distinct().ToListAsync();
-
-        var nauji = numeriai.Except(jauYra).ToList();
+        // Kiekvienam numeriui (2.2.13 ciklas): jau užregistruotas arba laukia patvirtinimo šioje aikštelėje – užklausa nesiunčiama
+        var aiksteleNumeriai = await (from ua in db.Uzklausos_automobilis
+                                      join u in db.Automobilio_registravimo_uzklausa
+                                          on ua.fk_Automobilio_registravimo_uzklausa equals u.id_Automobilio_registravimo_uzklausa
+                                      where u.fk_Privati_aiksteleid_Privati_aikstele == id
+                                            && (ua.Busena == Busenos.Laukiama || ua.Busena == Busenos.Patvirtinta)
+                                      select ua.Valstybinis_numeris).ToListAsync();
+        var uzregistruoti = aiksteleNumeriai.Select(Numeriai.Raktas).ToHashSet();
+        var jauYra = raktai.Where(uzregistruoti.Contains).Select(Numeriai.Formatuoti).ToList();
+        var nauji = raktai.Where(n => !uzregistruoti.Contains(n)).Select(Numeriai.Formatuoti).ToList();
 
         if (nauji.Count == 0)
             return Ok(new
@@ -207,10 +207,19 @@ public class AikstelesController : ControllerBase
         db.Automobilio_registravimo_uzklausa.Add(uzklausa);
         await db.SaveChangesAsync();
 
+        // Jei automobilis jau yra sistemoje – susiejamas su Transporto_priemone įrašu
+        var naujuRaktai = nauji.Select(Numeriai.Raktas).ToList();
+        var sistemoje = (await db.Transporto_priemone
+                .Where(t => naujuRaktai.Contains(t.Valstybinis_numeris.Replace(" ", "").Replace("-", "")))
+                .Select(t => new { t.id_Transporto_priemone, t.Valstybinis_numeris }).ToListAsync())
+            .GroupBy(t => Numeriai.Raktas(t.Valstybinis_numeris))
+            .ToDictionary(g => g.Key, g => (int?)g.First().id_Transporto_priemone);
+
         db.Uzklausos_automobilis.AddRange(nauji.Select(n => new Uzklausos_automobilis
         {
             Valstybinis_numeris = n,
             Busena = Busenos.Laukiama,
+            fk_Transporto_priemoneid_Transporto_priemone = sistemoje.GetValueOrDefault(Numeriai.Raktas(n)),
             fk_Automobilio_registravimo_uzklausa = uzklausa.id_Automobilio_registravimo_uzklausa
         }));
         await db.SaveChangesAsync();
