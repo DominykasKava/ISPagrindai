@@ -185,6 +185,34 @@ public class PaskyraController : ControllerBase
         return Ok(new { message = "Paskyra pašalinta." });
     }
 
+    // Gauti pranešimai (pvz. aikštelės savininkui apie užklausos sprendimą – 2.2.28, administratoriaus pranešimai – 2.2.23)
+    [HttpGet("pranesimai")]
+    public async Task<IActionResult> Pranesimai()
+    {
+        var id = User.NaudotojoId();
+        return Ok(await (from g in db.Pranesimo_gavejas
+                         join p in db.Pranesimas on g.fk_Pranesimasid_Pranesimas equals p.id_Pranesimas
+                         where g.fk_Naudotojasid_Naudotojas == id
+                         orderby p.Issiuntimo_data descending, p.id_Pranesimas descending
+                         select new { g.id_Pranesimo_gavejas, p.Tema, p.Tekstas, p.Issiuntimo_data, g.Perskaitytas, g.Perskaitymo_data })
+                        .ToListAsync());
+    }
+
+    // Pažymėti savo pranešimą perskaitytu
+    [HttpPost("pranesimai/{id:int}/perskaitytas")]
+    public async Task<IActionResult> Perskaitytas(int id)
+    {
+        var g = await db.Pranesimo_gavejas.FirstOrDefaultAsync(x => x.id_Pranesimo_gavejas == id && x.fk_Naudotojasid_Naudotojas == User.NaudotojoId());
+        if (g == null) return NotFound(new { message = "Pranešimas nerastas." });
+        if (g.Perskaitytas != true)
+        {
+            g.Perskaitytas = true;
+            g.Perskaitymo_data = Pagalba.Siandien();
+            await db.SaveChangesAsync();
+        }
+        return Ok(new { message = "Pranešimas pažymėtas perskaitytu." });
+    }
+
     private Task<List<Transporto_priemone>> Automobiliai(int naudotojoId) =>
         (from x in db.Naudotojo_transporto_priemone
          join t in db.Transporto_priemone on x.fk_Transporto_priemoneid_Transporto_priemone equals t.id_Transporto_priemone
