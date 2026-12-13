@@ -1,26 +1,29 @@
 import { useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../../api.js';
-import { BackLink, useGrizti } from '../../components/Navigacija.jsx';
-import { FieldError, Klaida, Sekme, fc, useForma } from '../../components/Forma.jsx';
+import { BackLink } from '../../components/Navigacija.jsx';
+import { FieldError, Klaida, fc, useForma } from '../../components/Forma.jsx';
 
 const ATGAL = '/Administravimas/Sabl_perz';
 export const TIPAI = ['Priminimas', 'Įspėjimas', 'Informacinis'];
 
-// Šablono kūrimo langas (2.2.24). Šablonas išsaugomas iškart; dizaino žingsnį (Sabl_diz) realizuos Gustas.
+// Šablono kūrimo langas (2.2.24). Duomenys patikrinami serveryje ir perduodami dizaino langui (Sabl_diz),
+// kuris šabloną išsaugo patvirtinus dizainą (kaip ataskaitos sekos diagramoje ir prototipe).
 export default function Sabl_kur() {
-  const grizti = useGrizti();
-  const [f, keisti] = useForma({ Pavadinimas: '', Tipas: 'Informacinis', Aprasymas: '' });
+  const navigate = useNavigate();
+  const location = useLocation();
+  // Grįžus iš dizaino lango įvesti duomenys atkuriami
+  const [f, keisti] = useForma(location.state?.sablonas || { Pavadinimas: '', Tipas: 'Informacinis', Aprasymas: '' });
   const [klaida, setKlaida] = useState('');
   const [errors, setErrors] = useState({});
-  const [sekme, setSekme] = useState('');
 
-  async function sukurti(e) {
+  async function toliau(e) {
     e.preventDefault();
     setKlaida(''); setErrors({});
     try {
-      const r = await api('/sablonai', { method: 'POST', body: f });
-      setSekme(r.message);
-      setTimeout(() => grizti(ATGAL), 1200);
+      await api('/sablonai/tikrinti', { method: 'POST', body: f });
+      navigate(location.pathname, { replace: true, state: { sablonas: f } });
+      navigate('/Administravimas/Sabl_diz', { state: { sablonas: f } });
     } catch (err) {
       setKlaida(err.message);
       setErrors(err.errors);
@@ -33,13 +36,13 @@ export default function Sabl_kur() {
         <div>
           <div className="window-kind">Puslapis</div>
           <h1>Šablono kūrimo langas</h1>
-          <p className="window-desc">Įveskite šablono duomenis.</p>
+          <p className="window-desc">Įveskite šablono duomenis. Kitame žingsnyje pasirinksite dizainą.</p>
         </div>
         <BackLink to={ATGAL} />
       </div>
 
-      <form className="card" noValidate onSubmit={sukurti}>
-        <Sekme>{sekme}</Sekme>
+      {/* Po sėkmingos validacijos -> Šablono dizaino langas */}
+      <form className="card" noValidate onSubmit={toliau}>
         <Klaida>{klaida}</Klaida>
         <div className="stack">
           <div className={fc(errors, 'Pavadinimas')}>
@@ -60,7 +63,7 @@ export default function Sabl_kur() {
           </div>
         </div>
         <div className="form-actions">
-          <button className="btn btn-primary" type="submit" disabled={!!sekme}>Sukurti šabloną</button>
+          <button className="btn btn-primary" type="submit" title="Šablono dizaino langas">Toliau: dizainas</button>
           <BackLink to={ATGAL} className="btn btn-secondary">Atšaukti</BackLink>
         </div>
       </form>

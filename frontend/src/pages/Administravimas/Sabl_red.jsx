@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../../api.js';
 import { BackLink } from '../../components/Navigacija.jsx';
 import { FieldError, Klaida, Sekme, fc, useForma } from '../../components/Forma.jsx';
@@ -85,7 +85,7 @@ export default function Sabl_red() {
                 <div className="tpl-body">{f.Aprasymas}</div>
                 <div className="tpl-foot">Parktronikai · Parkavimo vietų informacinė sistema</div>
               </div>
-              <p className="hint" style={{ marginTop: 10 }}>Šablono dizainą (fono spalvą) keis šablono dizaino langas – realizuos Gustas.</p>
+              <p className="hint" style={{ marginTop: 10 }}>Šablono dizainas (fono spalva) keičiamas <Link to={'/Administravimas/Sabl_diz?id=' + id} title="Šablono dizaino langas">šablono dizaino lange</Link>.</p>
             </section>
           </div>
           <div className="form-actions">
