@@ -53,3 +53,24 @@ public static class Pagalba
     public static bool TinkamasElPastas(string s) =>
         System.Text.RegularExpressions.Regex.IsMatch(s, @"^\S+@\S+\.\S+$");
 }
+
+// Valstybiniai numeriai: viena forma visoje sistemoje.
+// Saugoma kaip DB pavyzdžiuose („LKA 123“), lyginama pagal raktą be tarpų ir brūkšnelių („LKA123“).
+public static class Numeriai
+{
+    public const string FormatoKlaida = "Numerį gali sudaryti tik lotyniškos raidės ir skaitmenys (2–10 simbolių).";
+
+    // " lka-123" -> "LKA123"
+    public static string Raktas(string? s) =>
+        System.Text.RegularExpressions.Regex.Replace((s ?? "").ToUpperInvariant(), @"[\s\-]", "");
+
+    public static bool Tinkamas(string raktas) =>
+        System.Text.RegularExpressions.Regex.IsMatch(raktas, "^[A-Z0-9]{2,10}$");
+
+    // "lka123" -> "LKA 123" (Lietuvos numerio formatas); kiti numeriai – raktas be tarpų
+    public static string Formatuoti(string? s)
+    {
+        var n = Raktas(s);
+        return System.Text.RegularExpressions.Regex.IsMatch(n, "^[A-Z]{3}[0-9]{3}$") ? n[..3] + " " + n[3..] : n;
+    }
+}

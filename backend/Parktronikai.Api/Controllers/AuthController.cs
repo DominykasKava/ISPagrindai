@@ -52,9 +52,11 @@ public class AuthController : ControllerBase
         else if (d.Slaptazodis.Length < 6) errors["Slaptazodis"] = "Slaptažodis turi būti bent 6 simbolių.";
         if (string.IsNullOrEmpty(d.Slaptazodis2)) errors["Slaptazodis2"] = "Šis laukas privalomas.";
         else if (d.Slaptazodis != d.Slaptazodis2) errors["Slaptazodis2"] = "Slaptažodžiai nesutampa.";
-        var nr = (d.Valstybinis_numeris ?? "").Trim().ToUpper();
-        if (nr == "" && (!string.IsNullOrWhiteSpace(d.Marke) || !string.IsNullOrWhiteSpace(d.Modelis)))
+        var raktas = Numeriai.Raktas(d.Valstybinis_numeris);
+        if (raktas == "" && (!string.IsNullOrWhiteSpace(d.Marke) || !string.IsNullOrWhiteSpace(d.Modelis)))
             errors["Valstybinis_numeris"] = "Nurodykite valstybinį numerį.";
+        else if (raktas != "" && !Numeriai.Tinkamas(raktas))
+            errors["Valstybinis_numeris"] = Numeriai.FormatoKlaida;
         if (errors.Count > 0)
             return BadRequest(new { message = "Kai kurie registracijos formos laukai užpildyti netinkamai.", errors });
 
@@ -71,13 +73,14 @@ public class AuthController : ControllerBase
         db.Naudotojas.Add(n);
         await db.SaveChangesAsync();
 
-        // Neprivaloma transporto priemonė (jei toks numeris jau yra – susiejama su esama)
-        if (nr != "")
+        // Neprivaloma transporto priemonė (jei toks numeris jau yra – susiejama su esama, jos duomenys nekeičiami)
+        if (raktas != "")
         {
-            var tp = await db.Transporto_priemone.FirstOrDefaultAsync(t => t.Valstybinis_numeris == nr);
+            var tp = await db.Transporto_priemone
+                .FirstOrDefaultAsync(t => t.Valstybinis_numeris.Replace(" ", "").Replace("-", "") == raktas);
             if (tp == null)
             {
-                tp = new Transporto_priemone { Valstybinis_numeris = nr, Marke = Tuscias(d.Marke), Modelis = Tuscias(d.Modelis) };
+                tp = new Transporto_priemone { Valstybinis_numeris = Numeriai.Formatuoti(raktas), Marke = Tuscias(d.Marke), Modelis = Tuscias(d.Modelis) };
                 db.Transporto_priemone.Add(tp);
                 await db.SaveChangesAsync();
             }
