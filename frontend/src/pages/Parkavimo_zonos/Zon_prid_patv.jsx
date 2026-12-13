@@ -13,6 +13,7 @@ export default function Zon_prid_patv() {
   const forma = state?.forma;
   const info = duomenys ? zonosSpalvaIrPavadinimas(duomenys) : null;
   const [klaida, setKlaida] = useState('');
+  const [errors, setErrors] = useState({});
   const [siunciama, setSiunciama] = useState(false);
 
   async function patvirtinti(e) {
@@ -25,13 +26,14 @@ export default function Zon_prid_patv() {
       navigate('/Parkavimo_zonos/Zon_vald', { replace: true, state: { sekme: 'Zona sėkmingai pridėta.' } });
     } catch (err) {
       setKlaida(err.message);
+      setErrors(err.errors || {});
       setSiunciama(false);
     }
   }
 
   function atsaukti(e) {
     e.preventDefault();
-    navigate('/Parkavimo_zonos/Zon_kur', { replace: true, state: forma ? { forma } : undefined });
+    navigate('/Parkavimo_zonos/Zon_kur', { replace: true, state: forma ? { forma, errors } : undefined });
   }
 
   return (
@@ -44,7 +46,13 @@ export default function Zon_prid_patv() {
           </div>
         </div>
         <div className="dialog-body">
+          {/* Netinkami duomenys arba zona kertasi su esama – klaidos pranešimas su netinkamais duomenimis */}
           <Klaida>{klaida}</Klaida>
+          {Object.keys(errors).length > 0 && (
+            <ul className="field-error" style={{ marginTop: 0 }}>
+              {[...new Set(Object.values(errors))].map((t) => <li key={t}>{t}</li>)}
+            </ul>
+          )}
           {duomenys ? (
             <>
               <p>Ar patvirtinate naujos zonos sukūrimą?</p>
@@ -64,7 +72,7 @@ export default function Zon_prid_patv() {
           )}
         </div>
         <div className="dialog-actions">
-          <a className="btn btn-secondary" href="/Parkavimo_zonos/Zon_kur" onClick={atsaukti}>Atšaukti</a>
+          <a className="btn btn-secondary" href="/Parkavimo_zonos/Zon_kur" onClick={atsaukti}>{klaida ? 'Grįžti ir taisyti' : 'Atšaukti'}</a>
           <button className="btn btn-primary" type="submit" disabled={!duomenys || siunciama}>
             {siunciama ? 'Saugoma…' : 'Patvirtinti'}
           </button>
