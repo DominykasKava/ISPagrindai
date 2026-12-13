@@ -32,7 +32,6 @@ export default function Aiks_info() {
         <div>
           <div className="window-kind">Puslapis</div>
           <h1>Aikštelės informacijos langas</h1>
-          <p className="window-desc">{a && `${a.Pavadinimas} – laisvų vietų sekimas.`}</p>
         </div>
         <BackLink to="/Privacios_parkavimo_vietos/Aiks_sav_pagr" />
       </div>
