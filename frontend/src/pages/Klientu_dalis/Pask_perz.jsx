@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../../api.js';
-import { ROLES } from '../../utils.js';
+import { ROLES, money, dataLaikas } from '../../utils.js';
 import { BackLink } from '../../components/Navigacija.jsx';
 import { Klaida } from '../../components/Forma.jsx';
+import MokejimoKortele from '../../components/MokejimoKortele.jsx';
 
 // Paskyros peržiūros langas (2.2.4)
 export default function Pask_perz() {
@@ -11,9 +12,12 @@ export default function Pask_perz() {
   const [p, setP] = useState(null);
   const [klaida, setKlaida] = useState('');
   const [aktyvi, setAktyvi] = useState(false);
+  const [skolos, setSkolos] = useState([]);
 
   useEffect(() => {
     api('/paskyra').then(setP).catch((e) => setKlaida(e.message));
+    // Neapmokėti parkavimai – rodomi tik jei yra
+    api('/mokejimai/skolos').then(setSkolos).catch(() => setSkolos([]));
   }, []);
 
   // Šalinti paskyrą (2.2.6): pirmiausia tikrinama, ar nėra aktyvaus parkavimo
@@ -41,6 +45,34 @@ export default function Pask_perz() {
       )}
       <Klaida>{klaida}</Klaida>
 
+      {skolos.length > 0 && (
+        <section className="card">
+          <h2>Neapmokėti parkavimai</h2>
+          <div className="alert alert-warning">
+            <span className="icon">⚠</span>
+            <span>Turite neapmokėtų parkavimų. Kol jie neapmokėti, tais automobiliais naujo parkavimo pradėti negalima.</span>
+          </div>
+          <div className="table-wrap">
+            <table className="table">
+              <thead><tr><th>Pabaiga</th><th>Zona</th><th>Valstybinis numeris</th><th>Suma</th><th></th></tr></thead>
+              <tbody>
+                {skolos.map((s) => (
+                  <tr key={s.id_Parkavimo_sesija}>
+                    <td>{dataLaikas(s.Pabaiga)}</td>
+                    <td>{s.Zonos_pavadinimas}</td>
+                    <td><span className="plate">{s.Valstybinis_numeris}</span></td>
+                    <td>{money(s.Mokejimo_suma)}</td>
+                    <td>
+                      <Link className="btn btn-primary" to={'/Aktyvus_parkavimas/Mok?id=' + s.id_Parkavimo_sesija} title="Mokėjimo langas">Sumokėti skolą</Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
       {p && (
         <>
           <div className="grid-2">
@@ -54,7 +86,7 @@ export default function Pask_perz() {
                 <dt>Rolė</dt><dd>{ROLES[p.Role]}</dd>
                 <dt>Registracijos data</dt><dd>{p.Registracijos_data}</dd>
                 <dt>Mokėjimo kortelė</dt>
-                <dd>{p.Kortele_susieta ? <span className="badge badge-ok">Susieta</span> : <span className="badge badge-off">Nesusieta</span>}</dd>
+                <dd><MokejimoKortele /></dd>
               </dl>
             </section>
             <section className="card">
