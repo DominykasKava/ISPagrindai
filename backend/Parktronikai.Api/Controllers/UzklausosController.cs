@@ -10,8 +10,7 @@ public record UzklausosSprendimas(bool Patvirtinti, string? Administratoriaus_ko
 
 public record AutomobiliuSprendimas(bool Patvirtinti, string? Administratoriaus_komentaras, List<int>? Atmesti_automobiliai);
 
-// Administravimas: užklausų peržiūra ir aikštelių registravimo užklausų tvirtinimas.
-// Automobilių užklausų tvirtinimą realizuos Dominykas.
+// Administravimas: užklausų peržiūra (2.2.27) ir aikštelių / automobilių registravimo užklausų tvirtinimas (2.2.28).
 [ApiController]
 [Route("api/uzklausos")]
 [Authorize(Roles = Roles.AdministratoriusVardas)]

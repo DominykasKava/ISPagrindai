@@ -13,8 +13,7 @@ public record AikstelesDuomenys(
 public record AutomobiliuUzklausosDuomenys(List<string>? Numeriai, DateOnly? Galioja_iki);
 
 // Privačios parkavimo vietos (aikštelės savininkas; administratorius paveldi savininko galimybes).
-// Visi veiksmai – tik su prisijungusio naudotojo aikštelėmis.
-// Automobilių užklausų siuntimą realizuos Dominykas, numerių atpažinimą – Domas.
+// Visi veiksmai – tik su prisijungusio naudotojo aikštelėmis; čia ir automobilių registravimo užklausos siuntimas (2.2.13).
 [ApiController]
 [Route("api/aiksteles")]
 [Authorize(Roles = Roles.SavininkasVardas + "," + Roles.AdministratoriusVardas)]

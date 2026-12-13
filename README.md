@@ -94,31 +94,31 @@ Prisijungus nukreipiama į rolės pagrindinį langą: vairuotojas → `Vair_pagr
 ## Funkcijų būsena
 
 Panaudojimo atvejai sunumeruoti kaip ataskaitos 2.2 skyriuje. „Bendra dalis“ – funkcijos, kurių ataskaita nepriskiria konkrečiam nariui (realizuotos bendrai).
-Neatliktų funkcijų langai yra statiniai (išdėstymas kaip prototipe) ir rodo pranešimą „Funkciją realizuos: &lt;Vardas&gt;“; backend'o jiems nėra.
+Visos funkcijos realizuotos (frontend + backend).
 
 | Funkcija | Langai | Būsena | Atsakingas |
 |---|---|---|---|
 | 2.2.1 Prisiregistruoti | `Regsit` | Realizuota | Bendra dalis |
 | 2.2.2 Prisijungti | `/` (Prisijungimas) | Realizuota | Bendra dalis |
 | 2.2.3 Atsijungti | `Ats_patv` | Realizuota | Bendra dalis |
-| 2.2.4 Peržiūrėti paskyrą | `Pask_perz` | Realizuota | Bendra dalis |
+| 2.2.4 Peržiūrėti paskyrą (su gautais pranešimais) | `Pask_perz` | Realizuota | Bendra dalis |
 | 2.2.5 Redaguoti paskyrą (su automobiliais) | `Pask_red` | Realizuota | Bendra dalis |
 | 2.2.6 Šalinti paskyrą | `Pask_sal` | Realizuota | Bendra dalis |
 | 2.2.7 Pasirinkti parkavimo zoną (iš sąrašo) | `Vair_pagr`, `Zon_info`, `Auto_pas` | Realizuota | Bendra dalis |
 | 2.2.7 Zonų žemėlapis vairuotojo lange | `Vair_pagr` (žemėlapio kortelė) | Realizuota | Julius |
 | 2.2.8 Atpažinti automobilio numerius ir duoti leidimą | `Ivaz_tikr` | Realizuota | Domas |
 | 2.2.9 Aktyvuoti laikmatį | `Zon_info`, `Laikm` | Realizuota | Bendra dalis |
-| 2.2.10 Užbaigti aktyvų parkavimą (sumos skaičiavimas, `Mokejimas` įrašas) | `Laikm`, `Mok` (suvestinė) | Realizuota | Bendra dalis |
+| 2.2.10 Užbaigti aktyvų parkavimą (suma pagal zonos apmokestinimo laiką, skaičiuojama serveryje; `Mokejimas` įrašas) | `Laikm`, `Mok` (suvestinė) | Realizuota | Bendra dalis |
 | 2.2.11 Apmokėti sumą (PaySera bandomasis režimas; be raktų – imitacija) | `Mok`, `PaySera_sas` | Realizuota | Kasparas |
 | 2.2.12 Automatiškai nuskaityti sumą (Stripe bandomasis režimas; be raktų – imitacija), kortelės susiejimas | `Mok`, `Banko_sas`, `Pask_perz` | Realizuota | Kasparas |
-| 2.2.13 Siųsti užklausą automobilių registravimui | `Aiks_sav_pagr` → `Auto_nr_ived` | Neatlikta | Dominykas |
+| 2.2.13 Siųsti užklausą automobilių registravimui | `Aiks_sav_pagr` → `Auto_nr_ived` | Realizuota | Dominykas |
 | 2.2.14 Redaguoti aikštelę | `Aiks_red` | Realizuota | Bendra dalis |
 | 2.2.15 Pašalinti aikštelę | `Aiks_sal` | Realizuota | Bendra dalis |
 | 2.2.16 Sekti laisvas parkavimo vietas | `Aiks_sav_pagr`, `Aiks_info` | Realizuota | Bendra dalis |
 | 2.2.17 Registruoti aikštelę | `Aiks_regist` | Realizuota | Bendra dalis |
 | 2.2.18 Peržiūrėti zonas (sąrašas ir žemėlapis) | `Zon_vald`, `Vair_pagr` | Realizuota | Bendra dalis / Julius |
-| 2.2.19 Pridėti zoną (su koordinatėmis žemėlapyje) | `Zon_kur`, `Zon_prid_patv` | Realizuota | Julius |
-| 2.2.20 Redaguoti zoną | `Zon_red`, `Zon_red_patv` | Realizuota | Julius |
+| 2.2.19 Pridėti zoną (ribos žymimos žemėlapyje) | `Zon_vald` → `Zon_kur` → `Zon_prid_patv` | Realizuota | Julius |
+| 2.2.20 Redaguoti zoną | `Zon_vald` → `Zon_red` → `Zon_red_patv` | Realizuota | Julius |
 | 2.2.21 Šalinti zoną | `Zon_sal` | Realizuota | Bendra dalis |
 | 2.2.22 Generuoti ataskaitas | `Atask_gen`, `Atask_perz` | Realizuota | Bendra dalis |
 | 2.2.23 Siųsti pranešimus (ir išsiųstų pranešimų peržiūra) | `Pran_siunt`, `Pran_perz` | Realizuota | Gustas |
@@ -128,12 +128,11 @@ Neatliktų funkcijų langai yra statiniai (išdėstymas kaip prototipe) ir rodo 
 | 2.2.26 Šalinti pranešimų šablonus | `Sabl_sal` | Realizuota | Bendra dalis |
 | 2.2.27 Peržiūrėti užklausas (abiejų tipų) | `Uzkl_perz` | Realizuota | Bendra dalis |
 | 2.2.28 Patvirtinti aikštelės registravimo užklausas | `Uzkl_patv` (`?tipas=aikstele`) | Realizuota | Bendra dalis |
-| 2.2.28 Patvirtinti automobilių registravimo užklausas | `Uzkl_patv` (`?tipas=automobiliai`, dabar tik peržiūra) | Neatlikta | Dominykas |
+| 2.2.28 Patvirtinti automobilių registravimo užklausas | `Uzkl_patv` (`?tipas=automobiliai`) | Realizuota | Dominykas |
+| 2.2.28 Pranešimas savininkui apie užklausos sprendimą | `Pask_perz` (skiltis „Pranešimai“) | Realizuota | Bendra dalis |
 | 2.2.29 Peržiūrėti naudotojus | `Naud_perz` | Realizuota | Bendra dalis |
 | 2.2.30 Redaguoti naudotojų paskyras | `Naud_red` | Realizuota | Bendra dalis |
 | 2.2.31 Šalinti naudotojų paskyras | `Naud_sal` | Realizuota | Bendra dalis |
-
-Kiekvienam neatliktos funkcijos atsakingajam paruoštas atskiras užduoties tekstas: [KOLEGOMS_PROMPTAS.md](KOLEGOMS_PROMPTAS.md).
 
 ---
 
@@ -170,7 +169,7 @@ frontend/
     DialogPage.jsx            dialogo langas virš „fono“ puslapio (kaip prototipe)
     Navigacija.jsx            useGrizti(), BackLink
     Forma.jsx                 useForma, fc(), FieldError, Klaida, Sekme – formos ir klaidų rodymas
-    Realizuos.jsx             pranešimas „Funkciją realizuos: …“
+    ZonosDuomenuForma.jsx     zonos duomenų įvedimo / redagavimo forma (Zon_kur, Zon_red)
     AikstelesLaukai.jsx       bendri aikštelės formos laukai (Aiks_regist, Aiks_red)
     MokejimoKortele.jsx       mokėjimo kortelės susiejimas / atsiejimas (Pask_perz)
   src/pages/<Prototipo katalogas>/<Langas>.jsx   – vienas failas = vienas prototipo langas

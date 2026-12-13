@@ -3,11 +3,6 @@ import { api } from '../../api.js';
 import { BackLink } from '../../components/Navigacija.jsx';
 import { FieldError, Klaida, Sekme, fc } from '../../components/Forma.jsx';
 
-// Pavyzdinės nuotraukos numeris (seed.sql: leidžiamas aikštelėje „Verslo centras „Ąžuolas““)
-const PAVYZDYS = 'LKA 123';
-const KEBULAS = 'M40,150 L60,95 Q70,75 95,72 L265,72 Q290,75 300,95 L320,150 Q322,170 300,170 L60,170 Q38,170 40,150 Z';
-const STIKLAS = 'M82,100 L96,82 L264,82 L278,100 Z';
-
 // Įvažiavimo tikrinimo langas: Atpažinti automobilio numerius ir duoti leidimą (2.2.8).
 // 1) nuotrauka -> serveris patikrina formatą ir atpažįsta numerį; 2) vairuotojas patvirtina (ar pataiso) numerį ->
 // serveris ieško jo aikštelės leidžiamų automobilių sąraše ir užfiksuoja įvažiavimą.
@@ -15,7 +10,7 @@ export default function Ivaz_tikr() {
   const [aiksteles, setAiksteles] = useState([]);
   const [aikstele, setAikstele] = useState('');
   const [klaida, setKlaida] = useState('');
-  const [nuotrauka, setNuotrauka] = useState(null); // { url } arba { pavyzdys: true }
+  const [nuotrauka, setNuotrauka] = useState(null); // { url }
   const [atpazinimas, setAtpazinimas] = useState(null);
   const [numeris, setNumeris] = useState('');
   const [pakeistas, setPakeistas] = useState(false);
@@ -49,7 +44,7 @@ export default function Ivaz_tikr() {
     setNuotrauka(rodymui);
     const form = new FormData();
     form.append('fk_Privati_aiksteleid_Privati_aikstele', aikstele);
-    form.append('Nuotrauka', blob, blob.name || 'pavyzdys.png');
+    form.append('Nuotrauka', blob, blob.name);
     setVyksta(true);
     try {
       const a = await api('/ivaziavimai/atpazinti', { method: 'POST', form });
@@ -66,10 +61,6 @@ export default function Ivaz_tikr() {
     const f = e.target.files[0];
     e.target.value = ''; // kad tą patį failą būtų galima įkelti dar kartą
     if (f) atpazinti(f, { url: URL.createObjectURL(f) });
-  }
-
-  async function pavyzdine() {
-    atpazinti(await pavyzdinesNuotraukosFailas(), { pavyzdys: true });
   }
 
   // Pataisytas numeris (kaip prototipe – pranešama palikus lauką)
@@ -123,21 +114,11 @@ export default function Ivaz_tikr() {
             <label className="btn btn-primary" htmlFor="photo">Įkelti nuotrauką</label>
             <input id="photo" type="file" accept="image/jpeg,image/png" hidden disabled={vyksta} onChange={pasirinktasFailas} />
             <span className="hint">Leidžiami formatai: JPG, PNG</span>
-            <button type="button" className="btn btn-secondary btn-sm" disabled={vyksta} onClick={pavyzdine}>Naudoti pavyzdinę nuotrauką</button>
           </div>
           <div style={{ marginTop: 12 }}><Klaida>{klaida}</Klaida></div>
           {nuotrauka && (
             <div style={{ marginTop: 14 }}>
-              {nuotrauka.url && <img className="photo-preview" src={nuotrauka.url} alt="Įkelta automobilio nuotrauka" />}
-              {nuotrauka.pavyzdys && (
-                <svg className="sample-car photo-preview" viewBox="0 0 360 200" role="img" aria-label="Pavyzdinė automobilio nuotrauka">
-                  <rect className="car-ground" x="0" y="170" width="360" height="30" />
-                  <path className="car-body" d={KEBULAS} />
-                  <path className="car-glass" d={STIKLAS} />
-                  <rect className="car-plate" x="125" y="130" width="110" height="30" rx="3" />
-                  <text className="car-plate-text" x="180" y="152" textAnchor="middle">{PAVYZDYS}</text>
-                </svg>
-              )}
+              <img className="photo-preview" src={nuotrauka.url} alt="Įkelta automobilio nuotrauka" />
               {vyksta && !atpazinimas && <p className="hint">Atpažįstamas valstybinis numeris…</p>}
             </div>
           )}
@@ -175,24 +156,4 @@ export default function Ivaz_tikr() {
       </div>
     </main>
   );
-}
-
-// Pavyzdinė nuotrauka (kaip prototipo SVG) nupiešiama drobėje ir siunčiama kaip PNG failas
-function pavyzdinesNuotraukosFailas() {
-  const css = getComputedStyle(document.documentElement);
-  const spalva = (v) => css.getPropertyValue(v).trim();
-  const k = 4; // didesnė raiška – lengviau atpažinti
-  const c = document.createElement('canvas');
-  c.width = 360 * k; c.height = 200 * k;
-  const g = c.getContext('2d');
-  g.scale(k, k);
-  g.fillStyle = '#ffffff'; g.fillRect(0, 0, 360, 200);
-  g.fillStyle = spalva('--color-border'); g.fillRect(0, 170, 360, 30);
-  g.fillStyle = spalva('--color-text-muted'); g.fill(new Path2D(KEBULAS));
-  g.fillStyle = spalva('--color-primary-light'); g.fill(new Path2D(STIKLAS));
-  g.fillStyle = spalva('--color-surface'); g.strokeStyle = spalva('--color-text'); g.lineWidth = 2;
-  g.beginPath(); g.roundRect(125, 130, 110, 30, 3); g.fill(); g.stroke();
-  g.fillStyle = spalva('--color-text'); g.font = '700 20px Consolas, monospace'; g.textAlign = 'center';
-  g.fillText(PAVYZDYS, 180, 152);
-  return new Promise((r) => c.toBlob((b) => r(new File([b], 'pavyzdys.png', { type: 'image/png' })), 'image/png'));
 }
