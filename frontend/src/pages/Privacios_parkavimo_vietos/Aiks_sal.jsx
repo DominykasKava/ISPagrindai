@@ -14,6 +14,7 @@ export default function Aiks_sal() {
   const [a, setA] = useState(null);
   const [klaida, setKlaida] = useState('');
   const [atlikta, setAtlikta] = useState(false);
+  const [atsaukta, setAtsaukta] = useState(false);
 
   useEffect(() => {
     api('/aiksteles/' + id).then((d) => {
@@ -36,7 +37,9 @@ export default function Aiks_sal() {
   }
 
   const uzdaryti = (e) => { e.preventDefault(); grizti(ATGAL); };
-  const galima = a && !klaida;
+  // 2.2.15, 7 žingsnis: atšaukus pranešama, kad šalinimas atšauktas
+  const atsaukti = (e) => { e.preventDefault(); setAtsaukta(true); };
+  const galima = a && !klaida && !atsaukta;
 
   return (
     <DialogPage fonas={ATGAL}>
@@ -49,15 +52,16 @@ export default function Aiks_sal() {
         </div>
         <div className="dialog-body">
           {atlikta && <div className="alert alert-success"><span className="icon">✓</span><span>Aikštelė pašalinta.</span></div>}
+          {atsaukta && <div className="alert alert-info"><span className="icon">ℹ</span><span>Aikštelės šalinimas atšauktas.</span></div>}
           {klaida && <div className="alert alert-error"><span className="icon">✕</span><span>{klaida}</span></div>}
-          {!atlikta && a && <p>Ar tikrai norite pašalinti aikštelę <strong>„{a.Pavadinimas}“</strong>? Veiksmo atšaukti nebus galima.</p>}
+          {!atlikta && !atsaukta && a && <p>Ar tikrai norite pašalinti aikštelę <strong>„{a.Pavadinimas}“</strong>? Veiksmo atšaukti nebus galima.</p>}
         </div>
         <div className="dialog-actions">
-          {atlikta || !galima ? (
-            <a className="btn btn-secondary" href={ATGAL} onClick={uzdaryti}>{atlikta ? 'Uždaryti' : 'Atšaukti'}</a>
+          {atlikta || atsaukta || !galima ? (
+            <a className="btn btn-secondary" href={ATGAL} onClick={uzdaryti}>{atlikta || atsaukta ? 'Uždaryti' : 'Atšaukti'}</a>
           ) : (
             <>
-              <a className="btn btn-secondary" href={ATGAL} onClick={uzdaryti}>Atšaukti</a>
+              <a className="btn btn-secondary" href={ATGAL} onClick={atsaukti}>Atšaukti</a>
               <button className="btn btn-danger" type="submit">Patvirtinti šalinimą</button>
             </>
           )}

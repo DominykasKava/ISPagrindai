@@ -172,6 +172,8 @@ public class AikstelesController : ControllerBase
             var blogi = raktai.Where(n => !Numeriai.Tinkamas(n)).ToList();
             if (blogi.Count > 0) errors["Numeriai"] = "Neteisingas numerių formatas: " + string.Join(", ", blogi) + ". " + Numeriai.FormatoKlaida;
         }
+        if (d.Galioja_iki is DateOnly galioja && galioja < Pagalba.Siandien())
+            errors["Galioja_iki"] = "Leidimo galiojimo data negali būti praeityje.";
         if (errors.Count > 0) return BadRequest(new { message = "Įvesti duomenys netinkami.", errors });
 
         // Kiekvienam numeriui (2.2.13 ciklas): jau užregistruotas arba laukia patvirtinimo šioje aikštelėje – užklausa nesiunčiama
