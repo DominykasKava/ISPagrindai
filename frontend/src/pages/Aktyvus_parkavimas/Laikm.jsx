@@ -55,7 +55,8 @@ export default function Laikm() {
     setKlaida('');
     try {
       const r = await api(`/parkavimas/${s.id_Parkavimo_sesija}/uzbaigti`, { method: 'POST' });
-      navigate('/Aktyvus_parkavimas/Mok?id=' + r.id_Parkavimo_sesija, { state: r });
+      // automatinis – atsiskaitymo langas iškart pradeda nuskaitymą nuo susietos kortelės (2.2.10 → 2.2.12)
+      navigate('/Aktyvus_parkavimas/Mok?id=' + r.id_Parkavimo_sesija, { state: { ...r, automatinis: true } });
     } catch (e) {
       setKlaida(e.message);
     }
